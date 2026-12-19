@@ -1,301 +1,495 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
-import { dashboardService } from "@/services/dashboardService";
-import { toast } from "react-hot-toast";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  Eye,
+  Search,
+  ShoppingBag,
+  Truck,
+  XCircle,
+} from "lucide-react";
+import { toast } from "react-hot-toast";
+import { useAuth } from "@/context/AuthContext";
+import { orderService } from "@/services/order.service";
+import { getErrorMessage } from "@/lib/api-error";
+import { formatPrice } from "@/lib/money";
+import { Order, OrderStatus } from "@/types/order";
+import {
+  Button,
+  ConfirmDialog,
+  DropdownMenu,
+  DropdownMenuItem,
+  EmptyState,
+  Input,
+  LinkButton,
+  PageHeader,
+  Pagination,
+  Select,
+  SelectOption,
+  Skeleton,
+  StatusBadge,
+  Table,
+  TableColumn,
+  TableSkeleton,
+  Toolbar,
+} from "@/components/ui";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
+const PAGE_LIMIT = 10;
 
-interface Order {
-  id: string;
-  userId: string;
-  totalPrice: number;
-  status: "pending" | "paid" | "shipped" | "delivered" | "cancelled";
-  createdAt: string;
-  user?: User;
-}
+const STATUS_OPTIONS: SelectOption[] = [
+  { value: "pending", label: "Pending" },
+  { value: "paid", label: "Paid" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "refunded", label: "Refunded" },
+];
+
+type PendingOrderAction = {
+  order: Order;
+  target: "cancelled" | "shipped" | "delivered";
+};
+
+const ACTION_COPY: Record<
+  PendingOrderAction["target"],
+  {
+    title: (orderNumber: number) => string;
+    message: string;
+    confirmLabel: string;
+    variant: "primary" | "danger";
+    successToast: string;
+  }
+> = {
+  shipped: {
+    title: (num) => `Mark order #${num} shipped`,
+    message: "This records the shipment transition in the order timeline.",
+    confirmLabel: "Mark shipped",
+    variant: "primary",
+    successToast: "Order marked shipped",
+  },
+  delivered: {
+    title: (num) => `Mark order #${num} delivered`,
+    message: "This marks the order as delivered in the customer timeline.",
+    confirmLabel: "Mark delivered",
+    variant: "primary",
+    successToast: "Order marked delivered",
+  },
+  cancelled: {
+    title: (num) => `Cancel order #${num}`,
+    message:
+      "This restocks all order items and releases any applied coupon. This action cannot be undone.",
+    confirmLabel: "Cancel order",
+    variant: "danger",
+    successToast: "Order cancelled",
+  },
+};
 
 export default function AdminOrdersPage() {
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [processing, setProcessing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("");
+  const [totalOrders, setTotalOrders] = useState(0);
 
-  useEffect(() => {
-    if (!authLoading && (!user || user.role !== "admin")) {
-      toast.error("You don't have access to this page");
-      router.push("/");
-    }
-  }, [user, authLoading, router]);
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | "">("");
+  const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+
+  const [pendingAction, setPendingAction] = useState<PendingOrderAction | null>(
+    null
+  );
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const buildFilterParams = useCallback(() => {
+    return {
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(appliedSearch.trim() ? { search: appliedSearch.trim() } : {}),
+      ...(fromDate ? { from: fromDate } : {}),
+      ...(toDate ? { to: toDate } : {}),
+    };
+  }, [statusFilter, appliedSearch, fromDate, toDate]);
 
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true);
-      const params = {
+      setError(null);
+      const res = await orderService.getAdminOrders({
         page,
-        limit: 10,
-        ...(statusFilter && { status: statusFilter }),
-      };
-
-      const response = await dashboardService.getAllOrders(params);
-      setOrders(response.data);
-      setTotalPages(response.meta.pages || 1);
+        limit: PAGE_LIMIT,
+        ...buildFilterParams(),
+      });
+      setOrders(res.data);
+      setTotalPages(res.meta.pages || 1);
+      setTotalOrders(res.meta.total ?? res.data.length);
     } catch (err) {
-      console.error("Error fetching orders:", err);
-      toast.error("Failed to load orders");
+      const msg = getErrorMessage(err, "Could not load orders");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [page, statusFilter]);
+  }, [page, buildFilterParams]);
+
   useEffect(() => {
-    if (user && user.role === "admin") {
+    if (user?.role === "admin") {
       fetchOrders();
     }
-  }, [user, page, statusFilter, fetchOrders]);
+  }, [user, fetchOrders]);
 
-  const updateOrderStatus = async (id: string, status: string) => {
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput);
+    setPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setStatusFilter("");
+    setSearchInput("");
+    setAppliedSearch("");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
+  };
+
+  const handleExportCsv = async () => {
     try {
-      setProcessing(id);
-      await dashboardService.updateOrderStatus(id, status);
-      toast.success(`Order status updated to ${status}`);
-      fetchOrders();
+      setExporting(true);
+      const blob = await orderService.exportOrdersCsv(buildFilterParams());
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `orders-${format(new Date(), "yyyy-MM-dd")}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Orders CSV exported");
     } catch (err) {
-      console.error("Error updating order status:", err);
-      toast.error("Failed to update order status");
+      toast.error(getErrorMessage(err, "Could not export orders CSV"));
     } finally {
-      setProcessing(null);
+      setExporting(false);
     }
   };
 
-  const getStatusBadgeClass = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "paid":
-        return "bg-green-100 text-green-800";
-      case "shipped":
-        return "bg-blue-100 text-blue-800";
-      case "delivered":
-        return "bg-indigo-100 text-indigo-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+  const handleConfirmAction = async () => {
+    if (!pendingAction) return;
+    try {
+      setUpdatingStatus(true);
+      await orderService.updateOrderStatus(pendingAction.order.id, {
+        status: pendingAction.target,
+      });
+      toast.success(ACTION_COPY[pendingAction.target].successToast);
+      setPendingAction(null);
+      await fetchOrders();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not update order status"));
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
-  if (authLoading || loading) {
+  const hasAppliedFilters = Boolean(
+    statusFilter || appliedSearch.trim() || fromDate || toDate
+  );
+  const hasAnyFilterInput = Boolean(hasAppliedFilters || searchInput.trim());
+
+  const columns: TableColumn<Order>[] = [
+    {
+      key: "orderNumber",
+      header: "Order",
+      render: (order) => (
+        <div>
+          <Link
+            href={`/admin/orders/${order.id}`}
+            className="font-semibold text-cobalt hover:underline tabular-nums"
+          >
+            #{order.orderNumber}
+          </Link>
+          <p className="font-mono text-xs text-ink-soft" title={order.id}>
+            {order.id.slice(0, 8)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      render: (order) => (
+        <div className="min-w-0">
+          <p className="font-medium text-ink">
+            {order.user?.name || "Unknown customer"}
+          </p>
+          {order.user?.email && (
+            <p className="text-xs text-ink-soft">{order.user.email}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      render: (order) => (
+        <span className="tabular-nums text-ink-soft">
+          {format(new Date(order.createdAt), "MMM d, yyyy HH:mm")}
+        </span>
+      ),
+    },
+    {
+      key: "total",
+      header: "Total",
+      align: "right",
+      render: (order) => (
+        <div>
+          <span className="font-semibold text-ink tabular-nums">
+            {formatPrice(order.totalPrice)}
+          </span>
+          {order.couponCode && (
+            <p className="text-xs text-ink-soft">Coupon {order.couponCode}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (order) => <StatusBadge status={order.status} />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      render: (order) => {
+        const menuItems: DropdownMenuItem[] = [
+          {
+            id: "view",
+            label: "View order",
+            icon: <Eye className="h-4 w-4 text-ink-soft" />,
+            href: `/admin/orders/${order.id}`,
+          },
+        ];
+
+        if (order.status === "paid") {
+          menuItems.push({
+            id: "ship",
+            label: "Mark shipped",
+            icon: <Truck className="h-4 w-4 text-ink-soft" />,
+            onClick: () => setPendingAction({ order, target: "shipped" }),
+          });
+        }
+
+        if (order.status === "shipped") {
+          menuItems.push({
+            id: "deliver",
+            label: "Mark delivered",
+            icon: <CheckCircle2 className="h-4 w-4 text-ink-soft" />,
+            onClick: () => setPendingAction({ order, target: "delivered" }),
+          });
+        }
+
+        if (order.status === "pending") {
+          menuItems.push({
+            id: "cancel",
+            label: "Cancel order",
+            icon: <XCircle className="h-4 w-4" />,
+            danger: true,
+            onClick: () => setPendingAction({ order, target: "cancelled" }),
+          });
+        }
+
+        return (
+          <DropdownMenu
+            ariaLabel={`Actions for order #${order.orderNumber}`}
+            items={menuItems}
+          />
+        );
+      },
+    },
+  ];
+
+  if (authLoading) {
     return (
-      <div className="container mx-auto p-4 flex justify-center py-10">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div aria-busy="true" aria-label="Loading orders" className="space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-36" rounded="lg" />
+            <Skeleton className="h-4 w-64 max-w-full" rounded="md" />
+          </div>
+          <Skeleton className="h-10 w-32" rounded="xl" />
+        </div>
+        <Skeleton className="h-20 w-full" rounded="2xl" />
+        <TableSkeleton rows={8} columns={6} compact />
       </div>
     );
   }
 
   if (!user || user.role !== "admin") {
-    return null; // Will redirect in useEffect
+    return null;
   }
 
+  const actionCopy = pendingAction ? ACTION_COPY[pendingAction.target] : null;
+
   return (
-    <div className="container mx-auto p-4">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-heading">Order Management</h1>
-        <Link href="/admin/dashboard" className="text-blue-600 hover:underline">
-          Back to Dashboard
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Orders"
+        count={loading || error ? undefined : totalOrders}
+        description="Filter customer orders by status, email, order number, or date range."
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            leftIcon={<Download className="h-4 w-4" />}
+            loading={exporting}
+            onClick={handleExportCsv}
+          >
+            Export CSV
+          </Button>
+        }
+      />
 
-      {/* Filters */}
-      <div className="mb-6 bg-white p-4 rounded-lg shadow-sm">
-        <div className="flex flex-wrap items-center gap-4">
-          <div>
-            <label
-              htmlFor="statusFilter"
-              className="block text-sm text-muted mb-1"
-            >
-              Filter by Status
-            </label>
-            <select
-              id="statusFilter"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-2 border rounded text-body min-w-[150px]"
-            >
-              <option value="">All Orders</option>
-              <option value="pending">Pending</option>
-              <option value="paid">Paid</option>
-              <option value="shipped">Shipped</option>
-              <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-          </div>
+      <form onSubmit={handleSearchSubmit}>
+        <Toolbar
+          actions={
+            <>
+              <Button type="submit" variant="primary" size="md">
+                Search
+              </Button>
+              {hasAnyFilterInput && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="md"
+                  onClick={handleClearFilters}
+                >
+                  Clear filters
+                </Button>
+              )}
+            </>
+          }
+        >
+          <Input
+            label="Search orders"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Order # or customer email"
+            leftIcon={<Search className="h-4 w-4" />}
+            wrapperClassName="mb-0 w-full sm:w-64"
+          />
 
-          <button
-            onClick={() => {
-              setStatusFilter("");
+          <Select
+            label="Status"
+            placeholder="All statuses"
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value as OrderStatus | "");
               setPage(1);
             }}
-            className="text-blue-600 hover:underline text-sm mt-6"
-          >
-            Clear Filters
-          </button>
-        </div>
-      </div>
+            options={STATUS_OPTIONS}
+            wrapperClassName="mb-0 w-full sm:w-44"
+          />
 
-      {/* Orders Table */}
-      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Order ID
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Customer
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Date
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Total
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {orders.length > 0 ? (
-                orders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-body">
-                      {order.id.slice(0, 8)}...
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-body">
-                      {order.user?.name || "Unknown"}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-body">
-                      {format(new Date(order.createdAt), "MMM d, yyyy")}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-body">
-                      ${order.totalPrice.toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeClass(
-                          order.status
-                        )}`}
-                      >
-                        {order.status.charAt(0).toUpperCase() +
-                          order.status.slice(1)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right text-sm">
-                      <div className="flex justify-end items-center gap-2">
-                        <Link
-                          href={`/admin/orders/${order.id}`}
-                          className="text-blue-600 hover:text-blue-900"
-                        >
-                          View
-                        </Link>
-                        <div className="relative">
-                          <select
-                            disabled={processing === order.id}
-                            onChange={(e) => {
-                              if (
-                                e.target.value &&
-                                e.target.value !== order.status
-                              ) {
-                                updateOrderStatus(order.id, e.target.value);
-                              }
-                            }}
-                            defaultValue=""
-                            className="text-sm border rounded py-1 pl-2 pr-8 text-gray-700 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                          >
-                            <option value="" disabled>
-                              Update Status
-                            </option>
-                            <option value="pending">Pending</option>
-                            <option value="paid">Paid</option>
-                            <option value="shipped">Shipped</option>
-                            <option value="delivered">Delivered</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
-                          {processing === order.id && (
-                            <div className="absolute right-2 top-2">
-                              <div className="animate-spin h-4 w-4 border-2 border-blue-500 rounded-full border-t-transparent"></div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-4 text-center text-sm text-muted"
-                  >
-                    No orders found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <Input
+            label="From date"
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            wrapperClassName="mb-0 w-full sm:w-40"
+          />
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-6 flex justify-center">
-          <nav className="flex items-center gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              disabled={page === 1}
-              className={`px-4 py-2 rounded ${
-                page === 1
-                  ? "bg-gray-200 text-gray-500"
-                  : "bg-blue-600 text-white"
-              }`}
-            >
-              Previous
-            </button>
-            <span className="mx-4 text-body">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => (p < totalPages ? p + 1 : p))}
-              disabled={page >= totalPages}
-              className={`px-4 py-2 rounded ${
-                page >= totalPages
-                  ? "bg-gray-200 text-gray-500"
-                  : "bg-blue-600 text-white"
-              }`}
-            >
-              Next
-            </button>
-          </nav>
-        </div>
+          <Input
+            label="To date"
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            wrapperClassName="mb-0 w-full sm:w-40"
+          />
+        </Toolbar>
+      </form>
+
+      {loading ? (
+        <TableSkeleton rows={8} columns={6} compact />
+      ) : error ? (
+        <EmptyState
+          icon={<AlertCircle className="h-5 w-5 text-bad" aria-hidden="true" />}
+          title="Could not load orders"
+          description={error}
+          action={
+            <Button type="button" onClick={fetchOrders}>
+              Retry
+            </Button>
+          }
+        />
+      ) : orders.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingBag className="h-5 w-5" aria-hidden="true" />}
+          title={hasAppliedFilters ? "No matching orders" : "No orders yet"}
+          description={
+            hasAppliedFilters
+              ? "Clear your search, status, or date filters to view all orders."
+              : "Orders will appear here after customers complete checkout."
+          }
+          action={
+            hasAppliedFilters ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleClearFilters}
+              >
+                Clear filters
+              </Button>
+            ) : (
+              <LinkButton href="/admin/dashboard" variant="secondary">
+                Return to dashboard
+              </LinkButton>
+            )
+          }
+        />
+      ) : (
+        <>
+          <Table
+            columns={columns}
+            data={orders}
+            keyExtractor={(order) => order.id}
+            compact
+          />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={totalOrders}
+            limit={PAGE_LIMIT}
+            onPageChange={setPage}
+          />
+        </>
+      )}
+
+      {pendingAction && actionCopy && (
+        <ConfirmDialog
+          open={Boolean(pendingAction)}
+          onClose={() => !updatingStatus && setPendingAction(null)}
+          onConfirm={handleConfirmAction}
+          title={actionCopy.title(pendingAction.order.orderNumber)}
+          message={actionCopy.message}
+          confirmLabel={actionCopy.confirmLabel}
+          variant={actionCopy.variant}
+          loading={updatingStatus}
+        />
       )}
     </div>
   );

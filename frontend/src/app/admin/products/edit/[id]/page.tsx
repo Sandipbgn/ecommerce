@@ -1,256 +1,223 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { productService } from "@/services/productService";
-import { useAuth } from "@/context/AuthContext";
+import { AlertCircle, ArrowLeft, ExternalLink } from "lucide-react";
 import { toast } from "react-hot-toast";
-import Image from "next/image";
+import { productService } from "@/services/product.service";
+import { categoryService } from "@/services/category.service";
+import { getErrorMessage } from "@/lib/api-error";
+import { Category } from "@/types/category";
+import { Product } from "@/types/product";
+import ProductForm from "@/components/admin/ProductForm";
+import ImageManager from "@/components/admin/ImageManager";
+import VariantManager from "@/components/admin/VariantManager";
+import { StatusBadge } from "@/components/ui/Badge";
+import Button, { LinkButton } from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import PageHeader from "@/components/ui/PageHeader";
+import Skeleton from "@/components/ui/Skeleton";
+import Tabs from "@/components/ui/Tabs";
 
-interface ApiError {
-  response?: {
-    data?: {
-      message?: string;
-    };
-  };
+function EditProductSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-48" rounded="md" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-8 w-64" rounded="lg" />
+          <Skeleton className="h-9 w-36" rounded="xl" />
+        </div>
+      </div>
+      <div className="rounded-2xl border border-line bg-tile p-5 sm:p-6 space-y-5">
+        <div className="flex gap-4 border-b border-line pb-3">
+          <Skeleton className="h-5 w-16" rounded="md" />
+          <Skeleton className="h-5 w-20" rounded="md" />
+          <Skeleton className="h-5 w-20" rounded="md" />
+        </div>
+        <Skeleton className="h-10 w-full" rounded="xl" />
+        <Skeleton className="h-24 w-full" rounded="xl" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Skeleton className="h-10 w-full" rounded="xl" />
+          <Skeleton className="h-10 w-full" rounded="xl" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function EditProductPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const productId = typeof id === "string" ? id : "";
 
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    price: "",
-    stock: "",
-    category: "",
-  });
-  const [image, setImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [fetchLoading, setFetchLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
 
-  const fetchProduct = useCallback(
-    async (productId: string) => {
-      try {
-        setFetchLoading(true);
-        const response = await productService.getProductById(productId);
-        const productData = response.data;
-        setFormData({
-          name: productData.name,
-          description: productData.description,
-          price: productData.price.toString(),
-          stock: productData.stock.toString(),
-          category: productData.category,
-        });
-        if (productData.imageUrl) {
-          setImagePreview(productData.imageUrl);
-        }
-      } catch (error) {
-        console.error("Error fetching product:", error);
-        toast.error("Failed to load product");
-        router.push("/admin/products");
-      } finally {
-        setFetchLoading(false);
-      }
-    },
-    [router]
-  );
-
-  useEffect(() => {
-    if (!authLoading && (!user || user.role !== "admin")) {
-      toast.error("You don't have permission to access this page");
-      router.push("/");
-    }
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
-    if (typeof id === "string" && user?.role === "admin") {
-      fetchProduct(id);
-    }
-  }, [id, user, fetchProduct]);
-
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setImage(file);
-      setImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (
-      !formData.name ||
-      !formData.description ||
-      !formData.price ||
-      !formData.stock ||
-      !formData.category
-    ) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
-
-    if (typeof id !== "string") return;
-
+  const fetchData = useCallback(async () => {
+    if (!productId) return;
     try {
-      setLoading(true);
-      const data = new FormData();
-      data.append("name", formData.name);
-      data.append("description", formData.description);
-      data.append("price", formData.price);
-      data.append("stock", formData.stock);
-      data.append("category", formData.category);
-
-      if (image) {
-        data.append("image", image);
-      }
-
-      await productService.updateProduct(id, data);
-      toast.success("Product updated successfully");
-      router.push("/admin/products");
-    } catch (error: unknown) {
-      const apiError = error as ApiError;
-      toast.error(
-        apiError.response?.data?.message || "Failed to update product"
-      );
+      setError(null);
+      const [productData, categoryData] = await Promise.all([
+        productService.getProductById(productId),
+        categoryService.getAdminCategories(),
+      ]);
+      setProduct(productData);
+      setCategories(categoryData);
+    } catch (err) {
+      const msg = getErrorMessage(err, "Could not load product. Try again.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
-  };
+  }, [productId]);
 
-  if (authLoading || fetchLoading) {
-    return <div className="container mx-auto p-4">Loading...</div>;
+  useEffect(() => {
+    if (productId) {
+      setLoading(true);
+      fetchData();
+    }
+  }, [productId, fetchData]);
+
+  const refreshProductOnly = useCallback(async () => {
+    if (!productId) return;
+    const updated = await productService.getProductById(productId);
+    setProduct(updated);
+  }, [productId]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <EditProductSkeleton />
+      </div>
+    );
   }
 
-  if (!user || user.role !== "admin") {
-    return null; // Will redirect in useEffect
+  if (error || !product) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <EmptyState
+          icon={<AlertCircle className="h-5 w-5 text-bad" aria-hidden="true" />}
+          title="Could not load product"
+          description={error ?? "This product could not be found."}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <LinkButton
+                href="/admin/products"
+                variant="secondary"
+                leftIcon={<ArrowLeft className="h-4 w-4" />}
+              >
+                Back to products
+              </LinkButton>
+              <Button type="button" onClick={fetchData}>
+                Try again
+              </Button>
+            </div>
+          }
+        />
+      </div>
+    );
   }
+
+  const imageCount = product.images?.length ?? 0;
+  const variantCount = product.variants?.length ?? 0;
 
   return (
-    <div className="container mx-auto p-4">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Edit Product</h1>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-gray-700 mb-1">Product Name *</label>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-gray-700 mb-1">Description *</label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows={4}
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-gray-700 mb-1">Price ($) *</label>
-              <input
-                type="number"
-                name="price"
-                value={formData.price}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-gray-700 mb-1">Stock *</label>
-              <input
-                type="number"
-                name="stock"
-                value={formData.stock}
-                onChange={handleChange}
-                min="0"
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-gray-700 mb-1">Category *</label>
-            <input
-              type="text"
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-gray-700 mb-1">Product Image</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {imagePreview && (
-              <div className="mt-2">
-                <p className="text-sm text-gray-500 mb-1">
-                  {image ? "New image preview:" : "Current image:"}
-                </p>
-                <Image
-                  src={imagePreview}
-                  alt="Preview"
-                  width={100}
-                  height={100}
-                  className="h-40 object-contain"
-                />
-              </div>
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        breadcrumbs={[
+          { label: "Admin", href: "/admin/dashboard" },
+          { label: "Products", href: "/admin/products" },
+          { label: product.name },
+        ]}
+        title={product.name}
+        badge={
+          <StatusBadge status={product.isActive ? "active" : "inactive"} />
+        }
+        description={
+          product.sku ? `SKU: ${product.sku}` : `Slug: ${product.slug}`
+        }
+        actions={
+          <>
+            {product.isActive && (
+              <LinkButton
+                href={`/products/${product.slug || product.id}`}
+                variant="secondary"
+                size="sm"
+                leftIcon={<ExternalLink className="h-4 w-4" />}
+              >
+                View in store
+              </LinkButton>
             )}
-          </div>
+            <LinkButton
+              href="/admin/products"
+              variant="secondary"
+              size="sm"
+              leftIcon={<ArrowLeft className="h-4 w-4" />}
+            >
+              Back to products
+            </LinkButton>
+          </>
+        }
+      />
 
-          <div className="flex justify-end gap-4">
-            <button
-              type="button"
-              onClick={() => router.push("/admin/products")}
-              className="px-6 py-2 border rounded hover:bg-gray-100"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-blue-400"
-            >
-              {loading ? "Updating..." : "Update Product"}
-            </button>
-          </div>
-        </form>
+      <div className="rounded-2xl border border-line bg-tile p-5 sm:p-6">
+        <Tabs
+          variant="underline"
+          selectedIndex={selectedTabIndex}
+          onChange={setSelectedTabIndex}
+          items={[
+            {
+              id: "details",
+              label: "Details",
+              content: (
+                <ProductForm
+                  key={product.updatedAt}
+                  mode="edit"
+                  initialProduct={product}
+                  categories={categories}
+                  onSuccess={() => {
+                    refreshProductOnly().catch((err) =>
+                      toast.error(
+                        getErrorMessage(err, "Could not refresh product.")
+                      )
+                    );
+                  }}
+                  onCancel={() => router.push("/admin/products")}
+                />
+              ),
+            },
+            {
+              id: "images",
+              label: "Images",
+              badge: imageCount,
+              content: (
+                <ImageManager
+                  productId={product.id}
+                  images={product.images ?? []}
+                  onRefresh={refreshProductOnly}
+                />
+              ),
+            },
+            {
+              id: "variants",
+              label: "Variants",
+              badge: variantCount,
+              content: (
+                <VariantManager
+                  productId={product.id}
+                  productPrice={product.price}
+                  variants={product.variants ?? []}
+                  onRefresh={refreshProductOnly}
+                />
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
