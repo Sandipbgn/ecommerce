@@ -1,0 +1,1113 @@
+[
+  {
+    "name": "Realme XT",
+    "description": "The Realme XT is a feature-rich smartphone with a focus on camera technology. It comes equipped with advanced camera sensors, delivering high-quality photos and videos for photography enthusiasts.",
+    "price": 349.99,
+    "compareAtPrice": 395.51,
+    "stock": 80,
+    "sourceCategory": "smartphones",
+    "brand": "Realme",
+    "sku": "SMA-REA-REA-130",
+    "rating": 4.58,
+    "images": [
+      "seed/realme-xt-1.webp",
+      "seed/realme-xt-2.webp",
+      "seed/realme-xt-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "128GB",
+        "sku": "SMA-REA-REA-130-128",
+        "priceDelta": 0,
+        "stock": 13,
+        "attributes": {
+          "storage": "128GB"
+        }
+      },
+      {
+        "name": "256GB",
+        "sku": "SMA-REA-REA-130-256",
+        "priceDelta": 100,
+        "stock": 7,
+        "attributes": {
+          "storage": "256GB"
+        }
+      },
+      {
+        "name": "512GB",
+        "sku": "SMA-REA-REA-130-512",
+        "priceDelta": 250,
+        "stock": 15,
+        "attributes": {
+          "storage": "512GB"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Samsung Galaxy S8",
+    "description": "The Samsung Galaxy S8 is a premium smartphone with an Infinity Display, offering a stunning visual experience. It boasts advanced camera capabilities and cutting-edge technology.",
+    "price": 499.99,
+    "compareAtPrice": 620.72,
+    "stock": 0,
+    "sourceCategory": "smartphones",
+    "brand": "Samsung",
+    "sku": "SMA-SAM-SAM-132",
+    "rating": 4.4,
+    "images": [
+      "seed/samsung-galaxy-s8-1.webp",
+      "seed/samsung-galaxy-s8-2.webp",
+      "seed/samsung-galaxy-s8-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "128GB",
+        "sku": "SMA-SAM-SAM-132-128",
+        "priceDelta": 0,
+        "stock": 23,
+        "attributes": {
+          "storage": "128GB"
+        }
+      },
+      {
+        "name": "256GB",
+        "sku": "SMA-SAM-SAM-132-256",
+        "priceDelta": 100,
+        "stock": 4,
+        "attributes": {
+          "storage": "256GB"
+        }
+      },
+      {
+        "name": "512GB",
+        "sku": "SMA-SAM-SAM-132-512",
+        "priceDelta": 250,
+        "stock": 5,
+        "attributes": {
+          "storage": "512GB"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Vivo X21",
+    "description": "The Vivo X21 is a premium smartphone with a focus on cutting-edge technology. It features an in-display fingerprint sensor, a high-resolution display, and advanced camera capabilities.",
+    "price": 499.99,
+    "compareAtPrice": 605.39,
+    "stock": 7,
+    "sourceCategory": "smartphones",
+    "brand": "Vivo",
+    "sku": "SMA-VIV-VIV-136",
+    "rating": 4.26,
+    "images": [
+      "seed/vivo-x21-1.webp",
+      "seed/vivo-x21-2.webp",
+      "seed/vivo-x21-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "128GB",
+        "sku": "SMA-VIV-VIV-136-128",
+        "priceDelta": 0,
+        "stock": 20,
+        "attributes": {
+          "storage": "128GB"
+        }
+      },
+      {
+        "name": "256GB",
+        "sku": "SMA-VIV-VIV-136-256",
+        "priceDelta": 100,
+        "stock": 6,
+        "attributes": {
+          "storage": "256GB"
+        }
+      },
+      {
+        "name": "512GB",
+        "sku": "SMA-VIV-VIV-136-512",
+        "priceDelta": 250,
+        "stock": 14,
+        "attributes": {
+          "storage": "512GB"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Oppo K1",
+    "description": "The Oppo K1 series offers a range of smartphones with various features and specifications. Known for their stylish design and reliable performance, the Oppo K1 series caters to diverse user preferences.",
+    "price": 299.99,
+    "compareAtPrice": 367.14,
+    "stock": 55,
+    "sourceCategory": "smartphones",
+    "brand": "Oppo",
+    "sku": "SMA-OPP-OPP-127",
+    "rating": 4.25,
+    "images": [
+      "seed/oppo-k1-1.webp",
+      "seed/oppo-k1-2.webp",
+      "seed/oppo-k1-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "128GB",
+        "sku": "SMA-OPP-OPP-127-128",
+        "priceDelta": 0,
+        "stock": 21,
+        "attributes": {
+          "storage": "128GB"
+        }
+      },
+      {
+        "name": "256GB",
+        "sku": "SMA-OPP-OPP-127-256",
+        "priceDelta": 100,
+        "stock": 4,
+        "attributes": {
+          "storage": "256GB"
+        }
+      },
+      {
+        "name": "512GB",
+        "sku": "SMA-OPP-OPP-127-512",
+        "priceDelta": 250,
+        "stock": 19,
+        "attributes": {
+          "storage": "512GB"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Huawei Matebook X Pro",
+    "description": "The Huawei Matebook X Pro is a slim and stylish laptop with a high-resolution touchscreen display, offering a premium experience for users on the go.",
+    "price": 1399.99,
+    "compareAtPrice": 1544.9,
+    "stock": 75,
+    "sourceCategory": "laptops",
+    "brand": "Huawei",
+    "sku": "LAP-HUA-HUA-080",
+    "rating": 4.98,
+    "images": [
+      "seed/huawei-matebook-x-pro-1.webp",
+      "seed/huawei-matebook-x-pro-2.webp",
+      "seed/huawei-matebook-x-pro-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Asus Zenbook Pro Dual Screen Laptop",
+    "description": "The Asus Zenbook Pro Dual Screen Laptop is a high-performance device with dual screens, providing productivity and versatility for creative professionals.",
+    "price": 1799.99,
+    "compareAtPrice": 2025.65,
+    "stock": 45,
+    "sourceCategory": "laptops",
+    "brand": "Asus",
+    "sku": "LAP-ASU-ASU-079",
+    "rating": 3.95,
+    "images": [
+      "seed/asus-zenbook-pro-dual-screen-laptop-1.webp",
+      "seed/asus-zenbook-pro-dual-screen-laptop-2.webp",
+      "seed/asus-zenbook-pro-dual-screen-laptop-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Apple MacBook Pro 14 Inch Space Grey",
+    "description": "The MacBook Pro 14 Inch in Space Grey is a powerful and sleek laptop, featuring Apple's M1 Pro chip for exceptional performance and a stunning Retina display.",
+    "price": 1999.99,
+    "compareAtPrice": null,
+    "stock": 24,
+    "sourceCategory": "laptops",
+    "brand": "Apple",
+    "sku": "LAP-APP-APP-078",
+    "rating": 3.65,
+    "images": [
+      "seed/apple-macbook-pro-14-inch-space-grey-1.webp",
+      "seed/apple-macbook-pro-14-inch-space-grey-2.webp",
+      "seed/apple-macbook-pro-14-inch-space-grey-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Samsung Galaxy Tab S8 Plus Grey",
+    "description": "The Samsung Galaxy Tab S8 Plus in Grey is a high-performance Android tablet by Samsung. With a large AMOLED display, powerful processor, and S Pen support, it's ideal for productivity and entertainment.",
+    "price": 599.99,
+    "compareAtPrice": 692.11,
+    "stock": 62,
+    "sourceCategory": "tablets",
+    "brand": "Samsung",
+    "sku": "TAB-SAM-SAM-160",
+    "rating": 4.68,
+    "images": [
+      "seed/samsung-galaxy-tab-s8-plus-grey-1.webp",
+      "seed/samsung-galaxy-tab-s8-plus-grey-2.webp",
+      "seed/samsung-galaxy-tab-s8-plus-grey-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Samsung Galaxy Tab White",
+    "description": "The Samsung Galaxy Tab in White is a sleek and versatile Android tablet. With a vibrant display, long-lasting battery, and a range of features, it offers a great user experience for various tasks.",
+    "price": 349.99,
+    "compareAtPrice": 427.86,
+    "stock": 92,
+    "sourceCategory": "tablets",
+    "brand": "Samsung",
+    "sku": "TAB-SAM-SAM-161",
+    "rating": 3.72,
+    "images": [
+      "seed/samsung-galaxy-tab-white-1.webp",
+      "seed/samsung-galaxy-tab-white-2.webp",
+      "seed/samsung-galaxy-tab-white-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Amazon Echo Plus",
+    "description": "The Amazon Echo Plus is a smart speaker with built-in Alexa voice control. It features premium sound quality and serves as a hub for controlling smart home devices.",
+    "price": 99.99,
+    "compareAtPrice": 113.72,
+    "stock": 61,
+    "sourceCategory": "mobile-accessories",
+    "brand": "Amazon",
+    "sku": "MOB-AMA-AMA-099",
+    "rating": 4.99,
+    "images": [
+      "seed/amazon-echo-plus-1.webp",
+      "seed/amazon-echo-plus-2.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Apple HomePod Mini Cosmic Grey",
+    "description": "The Apple HomePod Mini in Cosmic Grey is a compact smart speaker that delivers impressive audio and integrates seamlessly with the Apple ecosystem for a smart home experience.",
+    "price": 99.99,
+    "compareAtPrice": 122.09,
+    "stock": 27,
+    "sourceCategory": "mobile-accessories",
+    "brand": "Apple",
+    "sku": "MOB-APP-APP-103",
+    "rating": 4.62,
+    "images": [
+      "seed/apple-homepod-mini-cosmic-grey-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Monopod",
+    "description": "The Monopod is a versatile camera accessory for stable and adjustable shooting. Perfect for capturing selfies, group photos, and videos with ease.",
+    "price": 19.99,
+    "compareAtPrice": 21.87,
+    "stock": 48,
+    "sourceCategory": "mobile-accessories",
+    "brand": "TechGear",
+    "sku": "MOB-TEC-MON-109",
+    "rating": 4.43,
+    "images": [
+      "seed/monopod-1.webp",
+      "seed/monopod-2.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Rolex Cellini Date Black Dial",
+    "description": "The Rolex Cellini Date with Black Dial is a classic and prestigious watch. With a black dial and date complication, it exudes sophistication and is a symbol of Rolex's heritage.",
+    "price": 8999.99,
+    "compareAtPrice": 9877.07,
+    "stock": 40,
+    "sourceCategory": "mens-watches",
+    "brand": "Rolex",
+    "sku": "MEN-ROL-ROL-095",
+    "rating": 4.97,
+    "images": [
+      "seed/rolex-cellini-date-black-dial-1.webp",
+      "seed/rolex-cellini-date-black-dial-2.webp",
+      "seed/rolex-cellini-date-black-dial-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Brown Leather Belt Watch",
+    "description": "The Brown Leather Belt Watch is a stylish timepiece with a classic design. Featuring a genuine leather strap and a sleek dial, it adds a touch of sophistication to your look.",
+    "price": 89.99,
+    "compareAtPrice": 95.72,
+    "stock": 32,
+    "sourceCategory": "mens-watches",
+    "brand": "Fashion Timepieces",
+    "sku": "MEN-FAS-BRO-093",
+    "rating": 4.19,
+    "images": [
+      "seed/brown-leather-belt-watch-1.webp",
+      "seed/brown-leather-belt-watch-2.webp",
+      "seed/brown-leather-belt-watch-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Longines Master Collection",
+    "description": "The Longines Master Collection is an elegant and refined watch known for its precision and craftsmanship. With a timeless design, it's a symbol of luxury and sophistication.",
+    "price": 1499.99,
+    "compareAtPrice": 1812.46,
+    "stock": 100,
+    "sourceCategory": "mens-watches",
+    "brand": "Longines",
+    "sku": "MEN-LON-LON-094",
+    "rating": 3.87,
+    "images": [
+      "seed/longines-master-collection-1.webp",
+      "seed/longines-master-collection-2.webp",
+      "seed/longines-master-collection-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Watch Gold for Women",
+    "description": "The Gold Women's Watch is a stunning accessory that combines luxury and style. Featuring a gold-plated case and a chic design, it adds a touch of glamour to any outfit.",
+    "price": 799.99,
+    "compareAtPrice": 979.66,
+    "stock": 0,
+    "sourceCategory": "womens-watches",
+    "brand": "Fashion Gold",
+    "sku": "WOM-FAS-WAT-193",
+    "rating": 4.24,
+    "images": [
+      "seed/watch-gold-for-women-1.webp",
+      "seed/watch-gold-for-women-2.webp",
+      "seed/watch-gold-for-women-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Rolex Cellini Moonphase",
+    "description": "The Rolex Cellini Moonphase watch is a masterpiece of horology. Featuring a moon phase complication, it showcases the craftsmanship and elegance that Rolex is renowned for.",
+    "price": 15999.99,
+    "compareAtPrice": null,
+    "stock": 52,
+    "sourceCategory": "womens-watches",
+    "brand": "Rolex",
+    "sku": "WOM-ROL-ROL-191",
+    "rating": 3.83,
+    "images": [
+      "seed/rolex-cellini-moonphase-1.webp",
+      "seed/rolex-cellini-moonphase-2.webp",
+      "seed/rolex-cellini-moonphase-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Puma Future Rider Trainers",
+    "description": "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.",
+    "price": 89.99,
+    "compareAtPrice": null,
+    "stock": 90,
+    "sourceCategory": "mens-shoes",
+    "brand": "Puma",
+    "sku": "MEN-PUM-PUM-090",
+    "rating": 4.9,
+    "images": [
+      "seed/puma-future-rider-trainers-1.webp",
+      "seed/puma-future-rider-trainers-2.webp",
+      "seed/puma-future-rider-trainers-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "EU 40",
+        "sku": "MEN-PUM-PUM-090-40",
+        "priceDelta": 0,
+        "stock": 6,
+        "attributes": {
+          "size": "40"
+        }
+      },
+      {
+        "name": "EU 41",
+        "sku": "MEN-PUM-PUM-090-41",
+        "priceDelta": 0,
+        "stock": 1,
+        "attributes": {
+          "size": "41"
+        }
+      },
+      {
+        "name": "EU 42",
+        "sku": "MEN-PUM-PUM-090-42",
+        "priceDelta": 0,
+        "stock": 2,
+        "attributes": {
+          "size": "42"
+        }
+      },
+      {
+        "name": "EU 43",
+        "sku": "MEN-PUM-PUM-090-43",
+        "priceDelta": 0,
+        "stock": 13,
+        "attributes": {
+          "size": "43"
+        }
+      },
+      {
+        "name": "EU 44",
+        "sku": "MEN-PUM-PUM-090-44",
+        "priceDelta": 0,
+        "stock": 13,
+        "attributes": {
+          "size": "44"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Nike Air Jordan 1 Red And Black",
+    "description": "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.",
+    "price": 149.99,
+    "compareAtPrice": null,
+    "stock": 7,
+    "sourceCategory": "mens-shoes",
+    "brand": "Nike",
+    "sku": "MEN-NIK-NIK-088",
+    "rating": 4.77,
+    "images": [
+      "seed/nike-air-jordan-1-red-and-black-1.webp",
+      "seed/nike-air-jordan-1-red-and-black-2.webp",
+      "seed/nike-air-jordan-1-red-and-black-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "EU 40",
+        "sku": "MEN-NIK-NIK-088-40",
+        "priceDelta": 0,
+        "stock": 2,
+        "attributes": {
+          "size": "40"
+        }
+      },
+      {
+        "name": "EU 41",
+        "sku": "MEN-NIK-NIK-088-41",
+        "priceDelta": 0,
+        "stock": 7,
+        "attributes": {
+          "size": "41"
+        }
+      },
+      {
+        "name": "EU 42",
+        "sku": "MEN-NIK-NIK-088-42",
+        "priceDelta": 0,
+        "stock": 2,
+        "attributes": {
+          "size": "42"
+        }
+      },
+      {
+        "name": "EU 43",
+        "sku": "MEN-NIK-NIK-088-43",
+        "priceDelta": 0,
+        "stock": 13,
+        "attributes": {
+          "size": "43"
+        }
+      },
+      {
+        "name": "EU 44",
+        "sku": "MEN-NIK-NIK-088-44",
+        "priceDelta": 0,
+        "stock": 1,
+        "attributes": {
+          "size": "44"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sports Sneakers Off White & Red",
+    "description": "The Sports Sneakers in Off White and Red combine style and functionality, making them a fashionable choice for sports enthusiasts. The red and off-white color combination adds a bold and energetic touch.",
+    "price": 119.99,
+    "compareAtPrice": null,
+    "stock": 17,
+    "sourceCategory": "mens-shoes",
+    "brand": "Off White",
+    "sku": "MEN-OFF-SPO-091",
+    "rating": 4.77,
+    "images": [
+      "seed/sports-sneakers-off-white-red-1.webp",
+      "seed/sports-sneakers-off-white-red-2.webp",
+      "seed/sports-sneakers-off-white-red-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "EU 40",
+        "sku": "MEN-OFF-SPO-091-40",
+        "priceDelta": 0,
+        "stock": 3,
+        "attributes": {
+          "size": "40"
+        }
+      },
+      {
+        "name": "EU 41",
+        "sku": "MEN-OFF-SPO-091-41",
+        "priceDelta": 0,
+        "stock": 7,
+        "attributes": {
+          "size": "41"
+        }
+      },
+      {
+        "name": "EU 42",
+        "sku": "MEN-OFF-SPO-091-42",
+        "priceDelta": 0,
+        "stock": 1,
+        "attributes": {
+          "size": "42"
+        }
+      },
+      {
+        "name": "EU 43",
+        "sku": "MEN-OFF-SPO-091-43",
+        "priceDelta": 0,
+        "stock": 12,
+        "attributes": {
+          "size": "43"
+        }
+      },
+      {
+        "name": "EU 44",
+        "sku": "MEN-OFF-SPO-091-44",
+        "priceDelta": 0,
+        "stock": 1,
+        "attributes": {
+          "size": "44"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sports Sneakers Off White Red",
+    "description": "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.",
+    "price": 109.99,
+    "compareAtPrice": null,
+    "stock": 62,
+    "sourceCategory": "mens-shoes",
+    "brand": "Off White",
+    "sku": "MEN-OFF-SPO-092",
+    "rating": 4.69,
+    "images": [
+      "seed/sports-sneakers-off-white-red-1.webp",
+      "seed/sports-sneakers-off-white-red-2.webp",
+      "seed/sports-sneakers-off-white-red-3.webp"
+    ],
+    "variants": [
+      {
+        "name": "EU 40",
+        "sku": "MEN-OFF-SPO-092-40",
+        "priceDelta": 0,
+        "stock": 7,
+        "attributes": {
+          "size": "40"
+        }
+      },
+      {
+        "name": "EU 41",
+        "sku": "MEN-OFF-SPO-092-41",
+        "priceDelta": 0,
+        "stock": 1,
+        "attributes": {
+          "size": "41"
+        }
+      },
+      {
+        "name": "EU 42",
+        "sku": "MEN-OFF-SPO-092-42",
+        "priceDelta": 0,
+        "stock": 4,
+        "attributes": {
+          "size": "42"
+        }
+      },
+      {
+        "name": "EU 43",
+        "sku": "MEN-OFF-SPO-092-43",
+        "priceDelta": 0,
+        "stock": 9,
+        "attributes": {
+          "size": "43"
+        }
+      },
+      {
+        "name": "EU 44",
+        "sku": "MEN-OFF-SPO-092-44",
+        "priceDelta": 0,
+        "stock": 13,
+        "attributes": {
+          "size": "44"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Heshe Women's Leather Bag",
+    "description": "The Heshe Women's Leather Bag is a luxurious and high-quality leather bag for the sophisticated woman. With a timeless design and durable craftsmanship, it's a versatile accessory.",
+    "price": 129.99,
+    "compareAtPrice": null,
+    "stock": 99,
+    "sourceCategory": "womens-bags",
+    "brand": "Heshe",
+    "sku": "WOM-HES-HES-173",
+    "rating": 4.92,
+    "images": [
+      "seed/heshe-women-s-leather-bag-1.webp",
+      "seed/heshe-women-s-leather-bag-2.webp",
+      "seed/heshe-women-s-leather-bag-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "White Faux Leather Backpack",
+    "description": "The White Faux Leather Backpack is a trendy and practical backpack for the modern woman. With a sleek white design and ample storage space, it's perfect for both casual and on-the-go styles.",
+    "price": 39.99,
+    "compareAtPrice": 47.16,
+    "stock": 39,
+    "sourceCategory": "womens-bags",
+    "brand": "Urban Chic",
+    "sku": "WOM-URB-WHI-175",
+    "rating": 3.36,
+    "images": [
+      "seed/white-faux-leather-backpack-1.webp",
+      "seed/white-faux-leather-backpack-2.webp",
+      "seed/white-faux-leather-backpack-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Blue Women's Handbag",
+    "description": "The Blue Women's Handbag is a stylish and spacious accessory for everyday use. With a vibrant blue color and multiple compartments, it combines fashion and functionality.",
+    "price": 49.99,
+    "compareAtPrice": 60.87,
+    "stock": 76,
+    "sourceCategory": "womens-bags",
+    "brand": "Fashionista",
+    "sku": "WOM-FAS-BLU-172",
+    "rating": 2.92,
+    "images": [
+      "seed/blue-women-s-handbag-1.webp",
+      "seed/blue-women-s-handbag-2.webp",
+      "seed/blue-women-s-handbag-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Green and Black Glasses",
+    "description": "The Green and Black Glasses feature a bold combination of green and black colors, adding a touch of vibrancy to your eyewear collection. They are both stylish and eye-catching.",
+    "price": 34.99,
+    "compareAtPrice": null,
+    "stock": 24,
+    "sourceCategory": "sunglasses",
+    "brand": "Fashion Shades",
+    "sku": "SUN-FAS-GRE-156",
+    "rating": 4.55,
+    "images": [
+      "seed/green-and-black-glasses-1.webp",
+      "seed/green-and-black-glasses-2.webp",
+      "seed/green-and-black-glasses-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Black Sun Glasses",
+    "description": "The Black Sun Glasses are a classic and stylish choice, featuring a sleek black frame and tinted lenses. They provide both UV protection and a fashionable look.",
+    "price": 29.99,
+    "compareAtPrice": null,
+    "stock": 60,
+    "sourceCategory": "sunglasses",
+    "brand": "Fashion Shades",
+    "sku": "SUN-FAS-BLA-154",
+    "rating": 4.41,
+    "images": [
+      "seed/black-sun-glasses-1.webp",
+      "seed/black-sun-glasses-2.webp",
+      "seed/black-sun-glasses-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Classic Sun Glasses",
+    "description": "The Classic Sun Glasses offer a timeless design with a neutral frame and UV-protected lenses. These sunglasses are versatile and suitable for various occasions.",
+    "price": 24.99,
+    "compareAtPrice": null,
+    "stock": 1,
+    "sourceCategory": "sunglasses",
+    "brand": "Fashion Shades",
+    "sku": "SUN-FAS-CLA-155",
+    "rating": 3.86,
+    "images": [
+      "seed/classic-sun-glasses-1.webp",
+      "seed/classic-sun-glasses-2.webp",
+      "seed/classic-sun-glasses-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Tropical Earring",
+    "description": "The Tropical Earring is a fun and playful accessory inspired by tropical elements. Featuring vibrant colors and a lively design, it's perfect for adding a touch of summer to your look.",
+    "price": 19.99,
+    "compareAtPrice": null,
+    "stock": 1,
+    "sourceCategory": "womens-jewellery",
+    "brand": null,
+    "sku": "WOM-BRD-TRO-184",
+    "rating": 4.4,
+    "images": [
+      "seed/tropical-earring-1.webp",
+      "seed/tropical-earring-2.webp",
+      "seed/tropical-earring-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Green Crystal Earring",
+    "description": "The Green Crystal Earring is a dazzling accessory that features a vibrant green crystal. With a classic design, it adds a touch of elegance to your ensemble, perfect for formal or special occasions.",
+    "price": 29.99,
+    "compareAtPrice": 35.38,
+    "stock": 54,
+    "sourceCategory": "womens-jewellery",
+    "brand": null,
+    "sku": "WOM-BRD-GRE-182",
+    "rating": 3.96,
+    "images": [
+      "seed/green-crystal-earring-1.webp",
+      "seed/green-crystal-earring-2.webp",
+      "seed/green-crystal-earring-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Knoll Saarinen Executive Conference Chair",
+    "description": "The Knoll Saarinen Executive Conference Chair is a modern and ergonomic chair, perfect for your office or conference room with its timeless design.",
+    "price": 499.99,
+    "compareAtPrice": null,
+    "stock": 26,
+    "sourceCategory": "furniture",
+    "brand": "Knoll",
+    "sku": "FUR-KNO-KNO-014",
+    "rating": 4.88,
+    "images": [
+      "seed/knoll-saarinen-executive-conference-chair-1.webp",
+      "seed/knoll-saarinen-executive-conference-chair-2.webp",
+      "seed/knoll-saarinen-executive-conference-chair-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Annibale Colombo Bed",
+    "description": "The Annibale Colombo Bed is a luxurious and elegant bed frame, crafted with high-quality materials for a comfortable and stylish bedroom.",
+    "price": 1899.99,
+    "compareAtPrice": 2078.08,
+    "stock": 88,
+    "sourceCategory": "furniture",
+    "brand": "Annibale Colombo",
+    "sku": "FUR-ANN-ANN-011",
+    "rating": 4.77,
+    "images": [
+      "seed/annibale-colombo-bed-1.webp",
+      "seed/annibale-colombo-bed-2.webp",
+      "seed/annibale-colombo-bed-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Annibale Colombo Sofa",
+    "description": "The Annibale Colombo Sofa is a sophisticated and comfortable seating option, featuring exquisite design and premium upholstery for your living room.",
+    "price": 2499.99,
+    "compareAtPrice": 2920.55,
+    "stock": 60,
+    "sourceCategory": "furniture",
+    "brand": "Annibale Colombo",
+    "sku": "FUR-ANN-ANN-012",
+    "rating": 3.92,
+    "images": [
+      "seed/annibale-colombo-sofa-1.webp",
+      "seed/annibale-colombo-sofa-2.webp",
+      "seed/annibale-colombo-sofa-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Wooden Bathroom Sink With Mirror",
+    "description": "The Wooden Bathroom Sink with Mirror is a unique and stylish addition to your bathroom, featuring a wooden sink countertop and a matching mirror.",
+    "price": 799.99,
+    "compareAtPrice": 877.18,
+    "stock": 7,
+    "sourceCategory": "furniture",
+    "brand": "Bath Trends",
+    "sku": "FUR-BAT-WOO-015",
+    "rating": 3.59,
+    "images": [
+      "seed/wooden-bathroom-sink-with-mirror-1.webp",
+      "seed/wooden-bathroom-sink-with-mirror-2.webp",
+      "seed/wooden-bathroom-sink-with-mirror-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "House Showpiece Plant",
+    "description": "The House Showpiece Plant is an artificial plant that brings a touch of nature to your home without the need for maintenance. It adds greenery and style to any space.",
+    "price": 39.99,
+    "compareAtPrice": 43.21,
+    "stock": 28,
+    "sourceCategory": "home-decoration",
+    "brand": null,
+    "sku": "HOM-BRD-HOU-045",
+    "rating": 4.67,
+    "images": [
+      "seed/house-showpiece-plant-1.webp",
+      "seed/house-showpiece-plant-2.webp",
+      "seed/house-showpiece-plant-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Family Tree Photo Frame",
+    "description": "The Family Tree Photo Frame is a sentimental and stylish way to display your cherished family memories. With multiple photo slots, it tells the story of your loved ones.",
+    "price": 29.99,
+    "compareAtPrice": 35.23,
+    "stock": 77,
+    "sourceCategory": "home-decoration",
+    "brand": null,
+    "sku": "HOM-BRD-FAM-044",
+    "rating": 4.53,
+    "images": [
+      "seed/family-tree-photo-frame-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Table Lamp",
+    "description": "The Table Lamp is a functional and decorative lighting solution for your living space. With a modern design, it provides both ambient and task lighting, enhancing the atmosphere.",
+    "price": 49.99,
+    "compareAtPrice": 53.8,
+    "stock": 9,
+    "sourceCategory": "home-decoration",
+    "brand": null,
+    "sku": "HOM-BRD-TAB-047",
+    "rating": 3.55,
+    "images": [
+      "seed/table-lamp-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Lunch Box",
+    "description": "The Lunch Box is a convenient and portable container for packing and carrying your meals. With compartments for different foods, it's perfect for on-the-go dining.",
+    "price": 12.99,
+    "compareAtPrice": 14.49,
+    "stock": 94,
+    "sourceCategory": "kitchen-accessories",
+    "brand": null,
+    "sku": "KIT-BRD-LUN-065",
+    "rating": 4.93,
+    "images": [
+      "seed/lunch-box-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Spice Rack",
+    "description": "The Spice Rack is a convenient organizer for your spices and seasonings. Keep your kitchen essentials within reach and neatly arranged with this stylish spice rack.",
+    "price": 19.99,
+    "compareAtPrice": 22.74,
+    "stock": 79,
+    "sourceCategory": "kitchen-accessories",
+    "brand": null,
+    "sku": "KIT-BRD-SPI-073",
+    "rating": 4.87,
+    "images": [
+      "seed/spice-rack-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Microwave Oven",
+    "description": "The Microwave Oven is a versatile kitchen appliance for quick and efficient cooking, reheating, and defrosting. Its compact size makes it suitable for various kitchen setups.",
+    "price": 89.99,
+    "compareAtPrice": 102.41,
+    "stock": 59,
+    "sourceCategory": "kitchen-accessories",
+    "brand": null,
+    "sku": "KIT-BRD-MIC-066",
+    "rating": 4.82,
+    "images": [
+      "seed/microwave-oven-1.webp",
+      "seed/microwave-oven-2.webp",
+      "seed/microwave-oven-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Ice Cube Tray",
+    "description": "The Ice Cube Tray is a practical accessory for making ice cubes in various shapes. Perfect for keeping your drinks cool and adding a fun element to your beverages.",
+    "price": 5.99,
+    "compareAtPrice": null,
+    "stock": 13,
+    "sourceCategory": "kitchen-accessories",
+    "brand": null,
+    "sku": "KIT-BRD-CUB-062",
+    "rating": 4.71,
+    "images": [
+      "seed/ice-cube-tray-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Calvin Klein CK One",
+    "description": "CK One by Calvin Klein is a classic unisex fragrance, known for its fresh and clean scent. It's a versatile fragrance suitable for everyday wear.",
+    "price": 49.99,
+    "compareAtPrice": null,
+    "stock": 29,
+    "sourceCategory": "fragrances",
+    "brand": "Calvin Klein",
+    "sku": "FRA-CAL-CAL-006",
+    "rating": 4.37,
+    "images": [
+      "seed/calvin-klein-ck-one-1.webp",
+      "seed/calvin-klein-ck-one-2.webp",
+      "seed/calvin-klein-ck-one-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Chanel Coco Noir Eau De",
+    "description": "Coco Noir by Chanel is an elegant and mysterious fragrance, featuring notes of grapefruit, rose, and sandalwood. Perfect for evening occasions.",
+    "price": 129.99,
+    "compareAtPrice": 155.7,
+    "stock": 58,
+    "sourceCategory": "fragrances",
+    "brand": "Chanel",
+    "sku": "FRA-CHA-CHA-007",
+    "rating": 4.26,
+    "images": [
+      "seed/chanel-coco-noir-eau-de-1.webp",
+      "seed/chanel-coco-noir-eau-de-2.webp",
+      "seed/chanel-coco-noir-eau-de-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Dolce Shine Eau de",
+    "description": "Dolce Shine by Dolce & Gabbana is a vibrant and fruity fragrance, featuring notes of mango, jasmine, and blonde woods. It's a joyful and youthful scent.",
+    "price": 69.99,
+    "compareAtPrice": null,
+    "stock": 4,
+    "sourceCategory": "fragrances",
+    "brand": "Dolce & Gabbana",
+    "sku": "FRA-DOL-DOL-009",
+    "rating": 3.96,
+    "images": [
+      "seed/dolce-shine-eau-de-1.webp",
+      "seed/dolce-shine-eau-de-2.webp",
+      "seed/dolce-shine-eau-de-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Olay Ultra Moisture Shea Butter Body Wash",
+    "description": "Olay Ultra Moisture Shea Butter Body Wash is a luxurious body wash that hydrates and nourishes your skin with the moisturizing power of shea butter. Enjoy a rich lather and silky-smooth skin.",
+    "price": 12.99,
+    "compareAtPrice": 15.54,
+    "stock": 34,
+    "sourceCategory": "skin-care",
+    "brand": "Olay",
+    "sku": "SKI-OLA-OLA-119",
+    "rating": 4.51,
+    "images": [
+      "seed/olay-ultra-moisture-shea-butter-body-wash-1.webp",
+      "seed/olay-ultra-moisture-shea-butter-body-wash-2.webp",
+      "seed/olay-ultra-moisture-shea-butter-body-wash-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Attitude Super Leaves Hand Soap",
+    "description": "Attitude Super Leaves Hand Soap is a natural and nourishing hand soap enriched with the goodness of super leaves. It cleanses and moisturizes your hands, leaving them feeling fresh and soft.",
+    "price": 8.99,
+    "compareAtPrice": 11.03,
+    "stock": 94,
+    "sourceCategory": "skin-care",
+    "brand": "Attitude",
+    "sku": "SKI-ATT-ATT-118",
+    "rating": 3.19,
+    "images": [
+      "seed/attitude-super-leaves-hand-soap-1.webp",
+      "seed/attitude-super-leaves-hand-soap-2.webp",
+      "seed/attitude-super-leaves-hand-soap-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Vaseline Men Body and Face Lotion",
+    "description": "Vaseline Men Body and Face Lotion is a specially formulated lotion designed to provide long-lasting moisture to men's skin. It absorbs quickly and helps keep the skin hydrated and healthy.",
+    "price": 9.99,
+    "compareAtPrice": 11.53,
+    "stock": 95,
+    "sourceCategory": "skin-care",
+    "brand": "Vaseline",
+    "sku": "SKI-VAS-VAS-120",
+    "rating": 3.16,
+    "images": [
+      "seed/vaseline-men-body-and-face-lotion-1.webp",
+      "seed/vaseline-men-body-and-face-lotion-2.webp",
+      "seed/vaseline-men-body-and-face-lotion-3.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "American Football",
+    "description": "The American Football is a classic ball used in American football games. It is designed for throwing and catching, making it an essential piece of equipment for the sport.",
+    "price": 19.99,
+    "compareAtPrice": null,
+    "stock": 53,
+    "sourceCategory": "sports-accessories",
+    "brand": null,
+    "sku": "SPO-BRD-AME-137",
+    "rating": 4.91,
+    "images": [
+      "seed/american-football-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Cricket Wicket",
+    "description": "The Cricket Wicket is a set of three stumps and two bails, forming a wicket used in the sport of cricket. Batsmen aim to protect the wicket while scoring runs.",
+    "price": 29.99,
+    "compareAtPrice": 36.1,
+    "stock": 25,
+    "sourceCategory": "sports-accessories",
+    "brand": null,
+    "sku": "SPO-BRD-CRI-145",
+    "rating": 4.73,
+    "images": [
+      "seed/cricket-wicket-1.webp"
+    ],
+    "variants": []
+  },
+  {
+    "name": "Cricket Helmet",
+    "description": "The Cricket Helmet is a protective headgear worn by cricket players, especially batsmen and wicketkeepers. It provides protection against fast bowling and bouncers.",
+    "price": 44.99,
+    "compareAtPrice": 49.79,
+    "stock": 10,
+    "sourceCategory": "sports-accessories",
+    "brand": null,
+    "sku": "SPO-BRD-CRI-144",
+    "rating": 4.69,
+    "images": [
+      "seed/cricket-helmet-1.webp",
+      "seed/cricket-helmet-2.webp",
+      "seed/cricket-helmet-3.webp"
+    ],
+    "variants": []
+  }
+]
