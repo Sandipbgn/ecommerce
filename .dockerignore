@@ -3,7 +3,9 @@
 .github
 .gitignore
 
-# Development environments
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
 .vscode
 .idea
 *.swp
@@ -17,11 +19,28 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Dependency directories
+# Dependency & build artifacts
 **/node_modules
 **/.pnp
 **/.pnp.js
+**/dist
+**/dist-seed
+**/build
+**/.next
+**/out
+**/coverage
+**/*.tsbuildinfo
 
-# Don't ignore these files
+# Tests & docs
+**/tests
+docs
+README.md
+docker-compose*.yml
+
+# Environment files
+.env
+**/.env
+**/.env.*
 !.env.example
 !**/.env.example
+!**/.env.local.example

@@ -1,20 +1,21 @@
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:19
     container_name: postgres_db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ecommerce
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
     ports:
-      - "54321:5432"
+      - "${POSTGRES_PORT:-54321}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     networks:
       - app_network
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ecommerce}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,38 +28,62 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    command:
+      - sh
+      - -c
+      - mkdir -p storage/uploads && cp -ru storage-baked/. storage/ && npx prisma migrate deploy && if [ "$$RUN_SEED" = "true" ]; then node dist-seed/seed.js; elif [ "$$RUN_SEED" = "auto" ]; then node dist-seed/seed.js --if-empty; fi && node dist/server.js
     environment:
-      - PORT=3030
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ecommerce?schema=public
-      - JWT_SECRET=secret
-      - PAYPAL_CLIENT_ID=AaC7p58g8in2QUGktUCX0Tz9iWMNN0na8QY38F4PAuI_3LQX_WVtKIE6fuYxY4G4GTvd_4bQcmYscn-O
-      - PAYPAL_CLIENT_SECRET=EKG8oFuzE7bqEuw8lx4r7sidROj-4o9uafp-_pEs1YKoHDaeGYw7LZDstHN9ZVL_vol8Sos-N8Lx0JVj
-      - FRONTEND_URL=http://localhost:3000
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3030}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ecommerce}?schema=public}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-in-production-32chars}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
+      PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID:-your-paypal-client-id}
+      PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET:-your-paypal-client-secret}
+      PAYPAL_WEBHOOK_ID: ${PAYPAL_WEBHOOK_ID:-your-paypal-webhook-id}
+      PENDING_ORDER_TTL_MINUTES: ${PENDING_ORDER_TTL_MINUTES:-1440}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RUN_SEED: ${RUN_SEED:-auto}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:${PORT:-3030}}
     ports:
-      - "3030:3030"
+      - "${PORT:-3030}:${PORT:-3030}"
     volumes:
       - backend_storage:/app/storage
     networks:
       app_network:
         aliases:
           - localhost.internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://localhost:' + (process.env.PORT || 3030) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${PORT:-3030}/api}
     container_name: ecommerce_frontend
     dns:
       - 8.8.8.8
       - 1.1.1.1
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:3030/api
-      - NEXT_FONT_GOOGLE_MOCKED=1
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${PORT:-3030}/api}
+      NEXT_FONT_GOOGLE_MOCKED: ${NEXT_FONT_GOOGLE_MOCKED:-1}
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     networks:
       - app_network
     extra_hosts:
