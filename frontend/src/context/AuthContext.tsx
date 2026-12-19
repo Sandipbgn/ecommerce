@@ -5,23 +5,26 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useCallback,
   ReactNode,
 } from "react";
-import { api } from "@/lib/axios";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-}
+import {
+  clearSessionHint,
+  hasSessionHint,
+  setAccessToken,
+  setSessionHint,
+} from "@/lib/axios";
+import { authService } from "@/services/auth.service";
+import { userService } from "@/services/user.service";
+import { User } from "@/types/user";
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -31,120 +34,92 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        // Check if user data exists in localStorage
-        const storedUser = localStorage.getItem("user");
-        const storedToken = localStorage.getItem("token");
+    let mounted = true;
 
-        if (storedUser && storedToken) {
-          const userData = JSON.parse(storedUser);
-
-          // Set the user data
-          setUser(userData);
-
-          // Update the axios instance with the token
-          api.defaults.headers.common.Authorization = `Bearer ${storedToken}`;
-        }
-      } catch (err) {
-        console.error("Auth check error:", err);
-        // Clear localStorage in case of errors
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
-      } finally {
+    const restoreSession = async () => {
+      if (!hasSessionHint()) {
+        setAccessToken(null);
+        setUser(null);
         setLoading(false);
+        return;
+      }
+
+      try {
+        const data = await authService.refresh();
+        if (mounted) {
+          setAccessToken(data.accessToken);
+          setSessionHint();
+          setUser(data.user);
+        }
+      } catch {
+        clearSessionHint();
+        if (mounted) {
+          setAccessToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
-    checkAuth();
+    restoreSession();
+
+    const handleForceLogout = () => {
+      clearSessionHint();
+      setAccessToken(null);
+      setUser(null);
+    };
+
+    window.addEventListener("auth:logout", handleForceLogout);
+    return () => {
+      mounted = false;
+      window.removeEventListener("auth:logout", handleForceLogout);
+    };
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string) => {
+    const data = await authService.login({ email, password });
+    setAccessToken(data.accessToken);
+    setSessionHint();
+    setUser(data.user);
+  }, []);
+
+  const register = useCallback(
+    async (name: string, email: string, password: string) => {
+      const data = await authService.register({ name, email, password });
+      setAccessToken(data.accessToken);
+      setSessionHint();
+      setUser(data.user);
+    },
+    []
+  );
+
+  const logout = useCallback(async () => {
     try {
-      const response = await api.post("/user/login", { email, password });
-      const userData = response.data.data;
-
-      // Save user data to state and localStorage
-      setUser({
-        id: userData.id,
-        name: userData.name,
-        email: userData.email,
-        role: userData.role,
-      });
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          id: userData.id,
-          name: userData.name,
-          email: userData.email,
-          role: userData.role,
-        })
-      );
-      localStorage.setItem("token", userData.token);
-
-      // Set token for future requests
-      api.defaults.headers.common.Authorization = `Bearer ${userData.token}`;
-
-      return userData;
-    } catch (error) {
-      throw error;
+      await authService.logout();
+    } catch {
+      // Clear local session state even if network call fails
+    } finally {
+      clearSessionHint();
+      setAccessToken(null);
+      setUser(null);
     }
-  };
+  }, []);
 
-  const register = async (name: string, email: string, password: string) => {
-    try {
-      const response = await api.post("/user/register", {
-        name,
-        email,
-        password,
-      });
-      const userData = response.data.data;
+  const refreshUser = useCallback(async () => {
+    const me = await userService.getMe();
+    setUser(me);
+  }, []);
 
-      // Save user data to state and localStorage
-      setUser({
-        id: userData.id,
-        name: userData.name,
-        email: userData.email,
-        role: userData.role,
-      });
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          id: userData.id,
-          name: userData.name,
-          email: userData.email,
-          role: userData.role,
-        })
-      );
-      localStorage.setItem("token", userData.token);
-
-      // Set token for future requests
-      api.defaults.headers.common.Authorization = `Bearer ${userData.token}`;
-
-      return userData;
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    delete api.defaults.headers.common.Authorization;
-  };
-
-  const value = {
-    user,
-    loading,
-    login,
-    register,
-    logout,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, refreshUser }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => {

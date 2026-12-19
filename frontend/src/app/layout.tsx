@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/public-sans";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
-import { Providers } from "@/components/providers/Providers";
 import { Toaster } from "react-hot-toast";
-import Navbar from "@/components/navbar/Navbar";
-import Footer from "@/components/footer/Footer";
-
-// Remove this import:
-// import { Inter } from "next/font/google";
-
-// Replace with local font or use font-family in CSS
-// const inter = Inter({ subsets: ["latin"] });
+import { Providers } from "@/components/providers/Providers";
+import StorefrontFrame from "@/components/providers/StorefrontFrame";
 
 export const metadata: Metadata = {
-  title: "E-Commerce Store",
-  description: "Your one-stop shop for amazing products",
+  title: {
+    default: "E-Shop",
+    template: "%s | E-Shop",
+  },
+  description:
+    "Everyday products across electronics, fashion, home, beauty, and sport.",
 };
 
 export default function RootLayout({
@@ -23,15 +22,39 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      {/* Remove the inter.className reference */}
-      <body className="font-sans" suppressHydrationWarning>
+      <body
+        className="font-sans bg-paper text-ink antialiased"
+        suppressHydrationWarning
+      >
         <Providers>
-          <Toaster position="top-right" />
-          <div className="flex flex-col min-h-screen">
-            <Navbar />
-            <main className="flex-grow bg-gray-50">{children}</main>
-            <Footer />
-          </div>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 3500,
+              style: {
+                background: "#0E1A2B",
+                color: "#FFFFFF",
+                borderRadius: "12px",
+                fontSize: "0.875rem",
+                fontFamily: "var(--font-sans)",
+                padding: "12px 16px",
+                boxShadow: "0 12px 28px -6px rgba(14, 26, 43, 0.28)",
+              },
+              success: {
+                iconTheme: {
+                  primary: "#12805C",
+                  secondary: "#FFFFFF",
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: "#C2321F",
+                  secondary: "#FFFFFF",
+                },
+              },
+            }}
+          />
+          <StorefrontFrame>{children}</StorefrontFrame>
         </Providers>
       </body>
     </html>

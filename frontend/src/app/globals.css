@@ -1,161 +1,123 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --text-primary: #1f2937;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --link-color: #2563eb;
-  --border-color: #e5e7eb;
+@theme {
+  --color-ink: #0E1A2B;
+  --color-ink-soft: #4A5667;
+  --color-paper: #F3F5F8;
+  --color-tile: #FFFFFF;
+  --color-line: #DDE2EA;
+  --color-cobalt: #2447E0;
+  --color-cobalt-soft: #E6EBFC;
+  --color-deal: #E8590C;
+  --color-ok: #12805C;
+  --color-ok-soft: #DDF3EA;
+  --color-warn: #B7791F;
+  --color-warn-soft: #FBF0D5;
+  --color-bad: #C2321F;
+  --color-bad-soft: #FBE3DF;
 
-  /* Theme variables */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --radius-control: 0.75rem;
+  --radius-tile: 1rem;
+  --radius-panel: 1rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-pill: 9999px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --text-primary: #f3f4f6;
-    --text-secondary: #d1d5db;
-    --text-muted: #9ca3af;
-    --link-color: #3b82f6;
-    --border-color: #374151;
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  ::selection {
+    background-color: var(--color-cobalt-soft);
+    color: var(--color-ink);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
-/* Adding specific text color classes that take precedence */
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #E6EAEF 0%,
+    #F3F5F8 45%,
+    #E6EAEF 90%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Compatibility aliases for un-restyled legacy pages */
 .text-heading {
-  color: var(--text-primary) !important;
+  color: var(--color-ink);
 }
 
 .text-body {
-  color: var(--text-secondary) !important;
+  color: var(--color-ink);
 }
 
 .text-muted {
-  color: var(--text-muted) !important;
+  color: var(--color-ink-soft);
 }
 
 .text-link {
-  color: var(--link-color) !important;
+  color: var(--color-cobalt);
 }
 
-/* Improved input field styling */
-input,
-select,
-textarea {
-  color: var(--text-primary) !important;
-  background-color: white;
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 
-.text-heading {
-  color: #1a202c !important; /* Dark gray/almost black */
-  opacity: 1 !important;
-}
-
-.text-body {
-  color: #2d3748 !important; /* Dark gray */
-  opacity: 1 !important;
-}
-
-.text-muted {
-  color: #4a5568 !important; /* Medium gray with better visibility */
-  opacity: 1 !important;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.text-lg,
-.text-xl,
-.text-2xl,
-.text-3xl,
-.font-semibold,
-.font-bold {
-  color: #1a202c !important;
-  opacity: 1 !important;
-}
-
-/* Form labels and form text should be clearly visible */
-label,
-input,
-textarea,
-select {
-  color: #2d3748 !important;
-  opacity: 1 !important;
-}
-
-/* Ensure table cells are visible */
-td,
-th {
-  color: inherit !important;
-  opacity: 1 !important;
-}
-
-th.text-xs,
-th.text-sm,
-th.text-left,
-.text-gray-500.uppercase.tracking-wider,
-th.px-4.py-3.text-left.text-xs.font-medium.text-gray-500.uppercase {
-  color: #4a5568 !important;
-  opacity: 1 !important;
-  font-weight: 600 !important;
-}
-
-td.py-2.px-4.border-b.text-gray-800,
-td.px-4.py-4.whitespace-nowrap.text-sm.text-body,
-td.px-4.py-3.whitespace-nowrap.text-sm.text-body,
-td.px-4.py-3.whitespace-nowrap.text-sm.font-medium.text-body {
-  color: #2d3748 !important;
-  opacity: 1 !important;
-}
-
-.text-sm.font-medium.text-body,
-.text-gray-800 {
-  color: #2d3748 !important;
-  opacity: 1 !important;
-}
-
-label.block.text-gray-700.mb-1 {
-  color: #4a5568 !important;
-  opacity: 1 !important;
-}
-
-th.py-2.px-4.border-b.text-left.text-gray-800 {
-  color: #1a202c !important;
-  opacity: 1 !important;
-  font-weight: 600 !important;
-}
-
-/* Fix for admin page column headers */
-.uppercase.tracking-wider {
-  color: #4a5568 !important;
-  opacity: 1 !important;
-}
-
-/* Specific fix for order ID and similar items */
-.whitespace-nowrap.text-sm.font-medium.text-body,
-.whitespace-nowrap.text-sm.text-body {
-  color: #2d3748 !important;
-  opacity: 1 !important;
-}
-
-/* Additional fix for all table cells */
-td {
-  color: #2d3748 !important;
-  opacity: 1 !important;
+  .skeleton-shimmer {
+    animation: none;
+    background: #E6EAEF;
+  }
 }

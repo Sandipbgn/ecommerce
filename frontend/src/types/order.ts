@@ -1,45 +1,56 @@
-import { User } from "./dashboard";
+import { ShippingAddressSnapshot } from "./address";
+import { Payment } from "./payment";
 
-export interface ShippingAddress {
-  fullName: string;
-  address: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-  phone: string;
-}
+export type OrderStatus =
+  | "pending"
+  | "paid"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
 
 export interface OrderItem {
   id: string;
-  productId: string;
   orderId: string;
+  productId: string;
+  variantId: string | null;
+  name: string;
+  variantName: string | null;
+  sku: string | null;
+  imageUrl: string | null;
+  unitPrice: number;
   quantity: number;
-  price: number;
-  product?: {
-    id: string;
-    name: string;
-    imageUrl?: string;
-    price: number;
-  };
+  lineTotal: number;
 }
 
-export interface Payment {
+export interface OrderStatusEvent {
   id: string;
-  amount: number;
-  status: "pending" | "completed" | "failed" | "refunded";
-  transactionId?: string;
+  orderId: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string | null;
+  actorId: string | null;
   createdAt: string;
 }
 
 export interface Order {
   id: string;
+  orderNumber: number;
   userId: string;
+  subtotal: number;
+  discountTotal: number;
   totalPrice: number;
-  status: "pending" | "paid" | "shipped" | "delivered" | "cancelled";
+  couponCode: string | null;
+  status: OrderStatus;
+  shippingAddress: ShippingAddressSnapshot;
   createdAt: string;
-  user?: User;
+  updatedAt: string;
   items?: OrderItem[];
   payments?: Payment[];
-//   shippingAddress?: ShippingAddress;
+  statusHistory?: OrderStatusEvent[];
+  user?: {
+    id?: string;
+    name: string;
+    email: string;
+  };
 }

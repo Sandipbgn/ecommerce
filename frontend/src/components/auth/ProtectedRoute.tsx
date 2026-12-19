@@ -1,36 +1,46 @@
-'use client';
+"use client";
 
 import React, { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import Spinner from "@/components/ui/Spinner";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  requireAdmin?: boolean;
 }
 
 export default function ProtectedRoute({
   children,
+  requireAdmin = false,
 }: ProtectedRouteProps) {
-  const { user, loading } = useAuth(); // Using user instead of isAuthenticated
+  const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !user) {
-      // User is not authenticated, redirect to login
-      router.push("/login");
+    if (loading) return;
+    if (!user) {
+      const redirect = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
+      router.push(`/login${redirect}`);
+      return;
     }
-  }, [user, loading, router]);
+    if (requireAdmin && user.role !== "admin") {
+      router.push("/");
+    }
+  }, [user, loading, requireAdmin, router, pathname]);
 
-  // Show loading state
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <Spinner size="lg" />
       </div>
     );
   }
 
-  // If not loading and we have a user, render the children
-  // If not loading and no user, this will still render briefly before the redirect happens
-  return user ? <>{children}</> : null;
+  if (!user || (requireAdmin && user.role !== "admin")) {
+    return null;
+  }
+
+  return <>{children}</>;
 }
