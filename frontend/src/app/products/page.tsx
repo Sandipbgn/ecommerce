@@ -1,279 +1,584 @@
 "use client";
 
-import { useEffect, useState, useCallback, Suspense } from "react";
-import { productService } from "@/services/productService";
-import { Product } from "@/types/product";
-import Link from "next/link";
+import { useEffect, useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Image from "next/image";
+import { SlidersHorizontal, X } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { productService } from "@/services/product.service";
+import { categoryService } from "@/services/category.service";
+import { Product, ProductQueryParams } from "@/types/product";
+import { Category } from "@/types/category";
+import { getErrorMessage } from "@/lib/api-error";
+import { formatPrice } from "@/lib/money";
+import ProductCard from "@/components/product/ProductCard";
+import ProductFilters from "@/components/product/ProductFilters";
+import {
+  Breadcrumbs,
+  Button,
+  Drawer,
+  EmptyState,
+  Pagination,
+  ProductCardSkeleton,
+  Select,
+  Skeleton,
+} from "@/components/ui";
 
-// Wrapper component that uses searchParams
-function ProductsContent() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [category, setCategory] = useState(searchParams.get("category") || "");
-  const [categories, setCategories] = useState<string[]>([]);
+type SortByOption = NonNullable<ProductQueryParams["sortBy"]>;
+type OrderOption = NonNullable<ProductQueryParams["order"]>;
 
-  interface ApiError {
-    response?: {
-      data?: {
-        message?: string;
-      };
-      status?: number;
-    };
-    message: string;
+const VALID_SORT_BY: SortByOption[] = [
+  "createdAt",
+  "price",
+  "name",
+  "ratingAvg",
+];
+
+const SORT_PRESETS: Array<{ value: string; label: string }> = [
+  { value: "createdAt:desc", label: "Newest arrivals" },
+  { value: "ratingAvg:desc", label: "Top rated" },
+  { value: "price:asc", label: "Price: low to high" },
+  { value: "price:desc", label: "Price: high to low" },
+  { value: "name:asc", label: "Name: A to Z" },
+  { value: "name:desc", label: "Name: Z to A" },
+];
+
+function parseSortBy(val: string | null): SortByOption {
+  if (val && VALID_SORT_BY.includes(val as SortByOption)) {
+    return val as SortByOption;
   }
+  return "createdAt";
+}
 
-  interface ProductParams {
-    page: number;
-    limit: number;
-    category?: string;
-    search?: string;
-  }
+function parseOrder(val: string | null): OrderOption {
+  return val === "asc" ? "asc" : "desc";
+}
 
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
+function parsePage(val: string | null): number {
+  const n = Number.parseInt(val || "1", 10);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
 
-      // Build query params
-      const params: ProductParams = {
-        page,
-        limit: 12,
-      };
+interface ActiveFilterChip {
+  key: string;
+  label: string;
+  onRemove: () => void;
+}
 
-      if (category) params.category = category;
-      if (search) params.search = search;
-
-      const response = await productService.getProducts(params);
-
-      if (response.data.length === 0 && page > 1) {
-        // If no products and we're not on page 1, go back to page 1
-        setPage(1);
-        return;
-      }
-
-      setProducts(response.data);
-      setTotalPages(response.meta.pages);
-
-      // Extract unique categories for filter
-      const uniqueCategories = Array.from(
-        new Set(response.data.map((product) => product.category))
-      ).filter(Boolean);
-
-      if (uniqueCategories.length > 0) {
-        setCategories(uniqueCategories);
-      }
-    } catch (err) {
-      const error = err as ApiError;
-      if (error.response?.status === 404) {
-        setError("No products found");
-      } else {
-        setError("Failed to load products");
-        console.error(error);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [page, category, search]);
-
-  useEffect(() => {
-    // Set initial search and category from URL
-    const searchFromUrl = searchParams.get("search");
-    const categoryFromUrl = searchParams.get("category");
-    if (searchFromUrl) setSearch(searchFromUrl);
-    if (categoryFromUrl) setCategory(categoryFromUrl);
-
-    fetchProducts();
-  }, [searchParams, fetchProducts]);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPage(1); // Reset to first page
-
-    // Update URL with search param
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (category) params.set("category", category);
-
-    router.push(`/products?${params.toString()}`);
-  };
-
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newCategory = e.target.value;
-    setCategory(newCategory);
-    setPage(1); // Reset to first page
-
-    // Update URL with category param
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (newCategory) params.set("category", newCategory);
-
-    router.push(`/products?${params.toString()}`);
-  };
-
-  if (loading && products.length === 0) {
-    return (
-      <div className="container mx-auto p-4 flex justify-center py-10">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
+function ProductsCatalogSkeleton() {
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6 text-heading">Products</h1>
-
-      {/* Search and filters */}
-      <div className="mb-6 flex flex-col md:flex-row gap-4">
-        <form onSubmit={handleSearch} className="flex-1">
-          <div className="flex">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="px-4 py-2 border rounded-l flex-1 text-body"
-            />
-            <button
-              type="submit"
-              className="bg-blue-600 text-white px-4 py-2 rounded-r"
-            >
-              Search
-            </button>
-          </div>
-        </form>
-
-        <div className="w-full md:w-64">
-          <select
-            value={category}
-            onChange={handleCategoryChange}
-            className="w-full px-4 py-2 border rounded text-body"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-40" rounded="full" />
+        <Skeleton className="h-9 w-56" rounded="lg" />
       </div>
-
-      {/* Error message */}
-      {error && (
-        <div className="mb-6 bg-red-50 text-red-700 p-4 rounded">
-          <p>{error}</p>
-        </div>
-      )}
-
-      {/* Product grid */}
-      {products.length === 0 ? (
-        <div className="text-center py-10">
-          <p className="text-body">No products found</p>
-          <button
-            onClick={() => {
-              setSearch("");
-              setCategory("");
-              router.push("/products");
-            }}
-            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-          >
-            Clear Filters
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <aside className="hidden lg:block lg:w-64 shrink-0">
+          <div className="rounded-2xl border border-line bg-tile p-5 space-y-4">
+            <Skeleton className="h-10 w-full" rounded="xl" />
+            <Skeleton className="h-24 w-full" rounded="xl" />
+            <Skeleton className="h-48 w-full" rounded="xl" />
+          </div>
+        </aside>
+        <div className="flex-1 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }, (_, idx) => (
+            <ProductCardSkeleton key={idx} />
           ))}
         </div>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-8 flex justify-center">
-          <nav className="flex items-center gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              disabled={page === 1}
-              className={`px-4 py-2 rounded ${
-                page === 1
-                  ? "bg-gray-200 text-gray-500"
-                  : "bg-blue-600 text-white"
-              }`}
-            >
-              Previous
-            </button>
-            <span className="mx-4 text-body">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => (p < totalPages ? p + 1 : p))}
-              disabled={page >= totalPages}
-              className={`px-4 py-2 rounded ${
-                page >= totalPages
-                  ? "bg-gray-200 text-gray-500"
-                  : "bg-blue-600 text-white"
-              }`}
-            >
-              Next
-            </button>
-          </nav>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
 
-// Main component with Suspense boundary
-export default function ProductsPage() {
-  return (
-    <Suspense fallback={<div className="container mx-auto p-4">Loading products...</div>}>
-      <ProductsContent />
-    </Suspense>
-  );
-}
+function ProductsContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
-function ProductCard({ product }: { product: Product }) {
+  // URL-synced values
+  const urlSearch = searchParams.get("search") || "";
+  const urlCategory = searchParams.get("category") || "";
+  const urlMinPrice = searchParams.get("minPrice") || "";
+  const urlMaxPrice = searchParams.get("maxPrice") || "";
+  const urlSortBy = parseSortBy(searchParams.get("sortBy"));
+  const urlOrder = parseOrder(searchParams.get("order"));
+  const urlInStock = searchParams.get("inStock") === "true";
+  const urlPage = parsePage(searchParams.get("page"));
+
+  // Draft input values for text/price fields
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const [minPriceInput, setMinPriceInput] = useState(urlMinPrice);
+  const [maxPriceInput, setMaxPriceInput] = useState(urlMaxPrice);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+    setMinPriceInput(urlMinPrice);
+    setMaxPriceInput(urlMaxPrice);
+  }, [urlSearch, urlMinPrice, urlMaxPrice]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const list = await categoryService.getCategories();
+        if (!cancelled) {
+          setCategories(list);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast.error(getErrorMessage(err, "Could not load categories"));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingCategories(false);
+        }
+      }
+    };
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const updateUrl = useCallback(
+    (updates: Record<string, string | undefined>, resetPage = true) => {
+      const next = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === undefined || value === "") {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      });
+      if (resetPage) {
+        next.delete("page");
+      }
+      const qs = next.toString();
+      router.push(qs ? `/products?${qs}` : "/products");
+    },
+    [searchParams, router]
+  );
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const params: ProductQueryParams = {
+        page: urlPage,
+        limit: 12,
+        sortBy: urlSortBy,
+        order: urlOrder,
+      };
+
+      if (urlSearch.trim()) params.search = urlSearch.trim();
+      if (urlCategory) params.category = urlCategory;
+
+      if (urlMinPrice !== "") {
+        const minNum = Number(urlMinPrice);
+        if (Number.isFinite(minNum) && minNum >= 0) {
+          params.minPrice = minNum;
+        }
+      }
+      if (urlMaxPrice !== "") {
+        const maxNum = Number(urlMaxPrice);
+        if (Number.isFinite(maxNum) && maxNum >= 0) {
+          params.maxPrice = maxNum;
+        }
+      }
+      if (urlInStock) params.inStock = true;
+
+      const res = await productService.getProducts(params);
+      setProducts(res.data);
+      setTotalPages(Math.max(1, res.meta.pages));
+      setTotalCount(res.meta.total);
+    } catch (err) {
+      const msg = getErrorMessage(err, "Could not load products");
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    urlPage,
+    urlSearch,
+    urlCategory,
+    urlMinPrice,
+    urlMaxPrice,
+    urlSortBy,
+    urlOrder,
+    urlInStock,
+  ]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  const handleApplySearchAndPrice = useCallback(() => {
+    updateUrl({
+      search: searchInput.trim() || undefined,
+      minPrice: minPriceInput.trim() || undefined,
+      maxPrice: maxPriceInput.trim() || undefined,
+    });
+  }, [updateUrl, searchInput, minPriceInput, maxPriceInput]);
+
+  const handleClearFilters = useCallback(() => {
+    setSearchInput("");
+    setMinPriceInput("");
+    setMaxPriceInput("");
+    router.push("/products");
+  }, [router]);
+
+  const activeCategoryObj = useMemo(
+    () => categories.find((c) => c.slug === urlCategory) ?? null,
+    [categories, urlCategory]
+  );
+
+  const activeFilterChips: ActiveFilterChip[] = useMemo(() => {
+    const chips: ActiveFilterChip[] = [];
+
+    if (urlCategory) {
+      chips.push({
+        key: "category",
+        label: `Category: ${activeCategoryObj?.name ?? urlCategory}`,
+        onRemove: () => updateUrl({ category: undefined }),
+      });
+    }
+    if (urlSearch.trim()) {
+      chips.push({
+        key: "search",
+        label: `Search: "${urlSearch.trim()}"`,
+        onRemove: () => {
+          setSearchInput("");
+          updateUrl({ search: undefined });
+        },
+      });
+    }
+    if (urlMinPrice !== "") {
+      const num = Number(urlMinPrice);
+      chips.push({
+        key: "minPrice",
+        label: `Min: ${Number.isFinite(num) ? formatPrice(num) : urlMinPrice}`,
+        onRemove: () => {
+          setMinPriceInput("");
+          updateUrl({ minPrice: undefined });
+        },
+      });
+    }
+    if (urlMaxPrice !== "") {
+      const num = Number(urlMaxPrice);
+      chips.push({
+        key: "maxPrice",
+        label: `Max: ${Number.isFinite(num) ? formatPrice(num) : urlMaxPrice}`,
+        onRemove: () => {
+          setMaxPriceInput("");
+          updateUrl({ maxPrice: undefined });
+        },
+      });
+    }
+    if (urlInStock) {
+      chips.push({
+        key: "inStock",
+        label: "In stock only",
+        onRemove: () => updateUrl({ inStock: undefined }),
+      });
+    }
+
+    return chips;
+  }, [
+    urlCategory,
+    activeCategoryObj,
+    urlSearch,
+    urlMinPrice,
+    urlMaxPrice,
+    urlInStock,
+    updateUrl,
+  ]);
+
+  const hasAnyUrlFilter =
+    activeFilterChips.length > 0 ||
+    urlSortBy !== "createdAt" ||
+    urlOrder !== "desc";
+
+  const currentSortKey = `${urlSortBy}:${urlOrder}`;
+  const sortOptions = useMemo(() => {
+    if (SORT_PRESETS.some((opt) => opt.value === currentSortKey)) {
+      return SORT_PRESETS;
+    }
+    const extraLabel =
+      currentSortKey === "createdAt:asc"
+        ? "Oldest first"
+        : currentSortKey === "ratingAvg:asc"
+          ? "Rating: low to high"
+          : "Custom order";
+    return [...SORT_PRESETS, { value: currentSortKey, label: extraLabel }];
+  }, [currentSortKey]);
+
+  const handleSortChange = (combined: string) => {
+    const [nextSortBy, nextOrder] = combined.split(":");
+    updateUrl({
+      sortBy: nextSortBy || "createdAt",
+      order: nextOrder === "asc" ? "asc" : "desc",
+    });
+  };
+
+  const breadcrumbs = useMemo(() => {
+    const items: Array<{ label: string; href?: string }> = [
+      { label: "Home", href: "/" },
+      urlCategory
+        ? { label: "Products", href: "/products" }
+        : { label: "Products" },
+    ];
+    if (urlCategory) {
+      items.push({ label: activeCategoryObj?.name ?? urlCategory });
+    }
+    return items;
+  }, [urlCategory, activeCategoryObj]);
+
   return (
-    <Link href={`/products/${product.id}`}>
-      <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow bg-white">
-        <div className="h-48 overflow-hidden bg-gray-100">
-          {product.imageUrl ? (
-            <Image
-              src={product.imageUrl}
-              alt={product.name}
-              width={100}
-              height={100}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-200">
-              <span className="text-gray-400">No image</span>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mb-6 space-y-2">
+        <Breadcrumbs items={breadcrumbs} />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-[-0.02em] text-ink">
+              {activeCategoryObj?.name ?? "Products"}
+            </h1>
+            {loading ? (
+              <Skeleton className="mt-1.5 h-4 w-28" rounded="full" />
+            ) : !error ? (
+              <p className="mt-1 text-sm tabular-nums text-ink-soft">
+                {totalCount} {totalCount === 1 ? "product" : "products"}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              leftIcon={<SlidersHorizontal className="h-4 w-4" />}
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden"
+            >
+              <span>Filters</span>
+              {activeFilterChips.length > 0 && (
+                <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-cobalt-soft px-1.5 text-xs font-semibold tabular-nums text-cobalt">
+                  {activeFilterChips.length}
+                </span>
+              )}
+            </Button>
+
+            <div className="w-full min-w-[200px] sm:w-52">
+              <Select
+                aria-label="Sort products"
+                value={currentSortKey}
+                onValueChange={handleSortChange}
+                options={sortOptions}
+                wrapperClassName="mb-0"
+              />
             </div>
-          )}
-        </div>
-        <div className="p-4">
-          <h3 className="font-semibold text-lg mb-1 truncate text-heading">
-            {product.name}
-          </h3>
-          <p className="text-muted text-sm mb-2 truncate">{product.category}</p>
-          <div className="flex justify-between items-center">
-            <span className="font-bold text-lg text-heading">
-              ${product.price.toFixed(2)}
-            </span>
-            <span className="text-sm text-muted">
-              {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
-            </span>
           </div>
         </div>
       </div>
-    </Link>
+
+      {/* Main 2-column layout: filter sidebar (>=1024px) + results */}
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+        <aside
+          aria-label="Product filters"
+          className="hidden lg:block lg:w-64 shrink-0 rounded-2xl border border-line bg-tile p-5"
+        >
+          <ProductFilters
+            categories={categories}
+            loadingCategories={loadingCategories}
+            activeCategorySlug={urlCategory}
+            searchInput={searchInput}
+            minPriceInput={minPriceInput}
+            maxPriceInput={maxPriceInput}
+            inStock={urlInStock}
+            hasActiveFilters={activeFilterChips.length > 0}
+            onSearchInputChange={setSearchInput}
+            onMinPriceInputChange={setMinPriceInput}
+            onMaxPriceInputChange={setMaxPriceInput}
+            onApplySearchAndPrice={handleApplySearchAndPrice}
+            onSelectCategory={(slug) =>
+              updateUrl({ category: slug || undefined })
+            }
+            onToggleInStock={(checked) =>
+              updateUrl({ inStock: checked ? "true" : undefined })
+            }
+            onClearFilters={handleClearFilters}
+            idPrefix="desktop-filter"
+          />
+        </aside>
+
+        <div className="min-w-0 flex-1 space-y-5">
+          {/* Removable active filter chips */}
+          {activeFilterChips.length > 0 && (
+            <div
+              aria-label="Active filters"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  aria-label={`Remove ${chip.label} filter`}
+                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-full border border-line bg-tile px-3 py-1.5 text-xs font-medium text-ink hover:border-cobalt/50 hover:bg-cobalt-soft/40 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+                >
+                  <span className="truncate max-w-[220px]">{chip.label}</span>
+                  <X className="h-3.5 w-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center rounded-full px-2.5 text-xs font-medium text-cobalt hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          {/* Grid / Skeleton / Error / EmptyState */}
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 12 }, (_, idx) => (
+                <ProductCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bad/25 bg-bad-soft p-5 text-sm text-bad">
+              <p>{error}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={fetchProducts}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : products.length === 0 ? (
+            <EmptyState
+              title="No matching products"
+              description="Clear one or more filters or try a different search term."
+              action={
+                hasAnyUrlFilter ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleClearFilters}
+                  >
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              <Pagination
+                page={urlPage}
+                totalPages={totalPages}
+                total={totalCount}
+                limit={12}
+                onPageChange={(nextPage) =>
+                  updateUrl(
+                    { page: nextPage > 1 ? String(nextPage) : undefined },
+                    false
+                  )
+                }
+              />
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile filters Drawer */}
+      <Drawer
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        title="Filters"
+        side="left"
+        footer={
+          <div className="flex items-center gap-3">
+            {activeFilterChips.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  handleClearFilters();
+                  setMobileFiltersOpen(false);
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              fullWidth
+              onClick={() => setMobileFiltersOpen(false)}
+            >
+              Show {totalCount} {totalCount === 1 ? "result" : "results"}
+            </Button>
+          </div>
+        }
+      >
+        <ProductFilters
+          categories={categories}
+          loadingCategories={loadingCategories}
+          activeCategorySlug={urlCategory}
+          searchInput={searchInput}
+          minPriceInput={minPriceInput}
+          maxPriceInput={maxPriceInput}
+          inStock={urlInStock}
+          hasActiveFilters={activeFilterChips.length > 0}
+          onSearchInputChange={setSearchInput}
+          onMinPriceInputChange={setMinPriceInput}
+          onMaxPriceInputChange={setMaxPriceInput}
+          onApplySearchAndPrice={() => {
+            handleApplySearchAndPrice();
+            setMobileFiltersOpen(false);
+          }}
+          onSelectCategory={(slug) => {
+            updateUrl({ category: slug || undefined });
+            setMobileFiltersOpen(false);
+          }}
+          onToggleInStock={(checked) =>
+            updateUrl({ inStock: checked ? "true" : undefined })
+          }
+          onClearFilters={() => {
+            handleClearFilters();
+            setMobileFiltersOpen(false);
+          }}
+          idPrefix="mobile-filter"
+        />
+      </Drawer>
+    </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<ProductsCatalogSkeleton />}>
+      <ProductsContent />
+    </Suspense>
   );
 }

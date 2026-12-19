@@ -1,111 +1,347 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { productService } from "@/services/productService";
-import { Product } from "@/types/product";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ShieldCheck } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { productService } from "@/services/product.service";
+import { categoryService } from "@/services/category.service";
+import { Product } from "@/types/product";
+import { Category } from "@/types/category";
+import { getErrorMessage } from "@/lib/api-error";
+import ProductCard from "@/components/product/ProductCard";
+import CategoryMosaic, {
+  CategoryMosaicSkeleton,
+  MosaicCategoryItem,
+} from "@/components/home/CategoryMosaic";
+import { Button, EmptyState, LinkButton, ProductCardSkeleton } from "@/components/ui";
+
+function computeRecursiveProductCounts(
+  categories: Category[]
+): Map<string, number> {
+  const childrenByParent = new Map<string, string[]>();
+  const directCountById = new Map<string, number>();
+
+  for (const cat of categories) {
+    directCountById.set(cat.id, cat.productCount ?? 0);
+    if (cat.parentId) {
+      const siblings = childrenByParent.get(cat.parentId);
+      if (siblings) {
+        siblings.push(cat.id);
+      } else {
+        childrenByParent.set(cat.parentId, [cat.id]);
+      }
+    }
+  }
+
+  const memo = new Map<string, number>();
+  const sumDescendants = (id: string, visiting: Set<string>): number => {
+    const cached = memo.get(id);
+    if (cached !== undefined) return cached;
+    if (visiting.has(id)) return 0;
+
+    visiting.add(id);
+    let total = directCountById.get(id) ?? 0;
+    const children = childrenByParent.get(id);
+    if (children) {
+      for (const childId of children) {
+        total += sumDescendants(childId, visiting);
+      }
+    }
+    visiting.delete(id);
+    memo.set(id, total);
+    return total;
+  };
+
+  for (const cat of categories) {
+    sumDescendants(cat.id, new Set());
+  }
+
+  return memo;
+}
+
+function selectMosaicCategories(
+  categories: Category[],
+  recursiveCounts: Map<string, number>
+): Category[] {
+  const active = categories.filter((c) => c.isActive !== false);
+  const byPopularity = (a: Category, b: Category) => {
+    const diff =
+      (recursiveCounts.get(b.id) ?? 0) - (recursiveCounts.get(a.id) ?? 0);
+    return diff !== 0 ? diff : a.name.localeCompare(b.name);
+  };
+
+  const topLevel = active.filter((c) => !c.parentId).sort(byPopularity);
+  if (topLevel.length >= 6) {
+    return topLevel.slice(0, 6);
+  }
+
+  const selectedIds = new Set(topLevel.map((c) => c.id));
+  const subCategories = active
+    .filter((c) => c.parentId && !selectedIds.has(c.id))
+    .sort(byPopularity);
+
+  return [...topLevel, ...subCategories].slice(0, 6);
+}
 
 export default function HomePage() {
-  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [mosaicItems, setMosaicItems] = useState<MosaicCategoryItem[]>([]);
+  const [topRatedProducts, setTopRatedProducts] = useState<Product[]>([]);
   const [newArrivals, setNewArrivals] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
+  const [loadingMosaic, setLoadingMosaic] = useState(true);
+  const [loadingTopRated, setLoadingTopRated] = useState(true);
+  const [loadingNewArrivals, setLoadingNewArrivals] = useState(true);
 
-        // Get featured products (we'll sort by highest price for this example)
-        const featuredResponse = await productService.getProducts({
-          limit: 4,
-          sortBy: "price",
-          order: "desc",
-        });
+  const [mosaicError, setMosaicError] = useState<string | null>(null);
+  const [topRatedError, setTopRatedError] = useState<string | null>(null);
+  const [newArrivalsError, setNewArrivalsError] = useState<string | null>(null);
 
-        // Get newest products
-        const newArrivalsResponse = await productService.getProducts({
-          limit: 8,
-          sortBy: "createdAt",
-          order: "desc",
-        });
+  const loadMosaic = useCallback(async () => {
+    setLoadingMosaic(true);
+    setMosaicError(null);
 
-        setFeaturedProducts(featuredResponse.data);
-        setNewArrivals(newArrivalsResponse.data);
-      } catch (err) {
-        console.error("Failed to fetch products:", err);
-        setError("Failed to load products. Please try again later.");
-      } finally {
-        setLoading(false);
+    try {
+      const categories = await categoryService.getCategories();
+      const recursiveCounts = computeRecursiveProductCounts(categories);
+      const chosen = selectMosaicCategories(categories, recursiveCounts);
+
+      if (chosen.length === 0) {
+        setMosaicItems([]);
+        return;
       }
-    };
 
-    fetchProducts();
+      const productQueries = await Promise.allSettled(
+        chosen.map((cat) =>
+          productService.getProducts({
+            category: cat.slug,
+            limit: 4,
+            sortBy: "ratingAvg",
+            order: "desc",
+          })
+        )
+      );
+
+      const resolvedItems: MosaicCategoryItem[] = chosen.map((cat, idx) => {
+        const res = productQueries[idx];
+        const fallbackCount = recursiveCounts.get(cat.id) ?? cat.productCount ?? 0;
+
+        if (res && res.status === "fulfilled") {
+          const withImage = res.value.data.find((p) =>
+            Boolean(p.imageUrl || p.images?.[0]?.url)
+          );
+          const productImage =
+            withImage?.imageUrl ||
+            withImage?.images?.[0]?.url ||
+            cat.imageUrl ||
+            null;
+          const totalCount =
+            typeof res.value.meta?.total === "number"
+              ? res.value.meta.total
+              : fallbackCount;
+          return {
+            category: cat,
+            imageUrl: productImage,
+            productCount: totalCount,
+          };
+        }
+
+        return {
+          category: cat,
+          imageUrl: cat.imageUrl ?? null,
+          productCount: fallbackCount,
+        };
+      });
+
+      setMosaicItems(resolvedItems);
+    } catch (err) {
+      const msg = getErrorMessage(err, "Could not load categories");
+      setMosaicError(msg);
+      toast.error(msg);
+    } finally {
+      setLoadingMosaic(false);
+    }
   }, []);
 
+  const loadTopRated = useCallback(async () => {
+    setLoadingTopRated(true);
+    setTopRatedError(null);
+
+    try {
+      const res = await productService.getProducts({
+        limit: 4,
+        sortBy: "ratingAvg",
+        order: "desc",
+      });
+      setTopRatedProducts(res.data);
+    } catch (err) {
+      const msg = getErrorMessage(err, "Could not load top rated products");
+      setTopRatedError(msg);
+      toast.error(msg);
+    } finally {
+      setLoadingTopRated(false);
+    }
+  }, []);
+
+  const loadNewArrivals = useCallback(async () => {
+    setLoadingNewArrivals(true);
+    setNewArrivalsError(null);
+
+    try {
+      const res = await productService.getProducts({
+        limit: 8,
+        sortBy: "createdAt",
+        order: "desc",
+      });
+      setNewArrivals(res.data);
+    } catch (err) {
+      const msg = getErrorMessage(err, "Could not load new arrivals");
+      setNewArrivalsError(msg);
+      toast.error(msg);
+    } finally {
+      setLoadingNewArrivals(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMosaic();
+    void loadTopRated();
+    void loadNewArrivals();
+  }, [loadMosaic, loadTopRated, loadNewArrivals]);
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Hero Section */}
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl p-8 mb-12 text-white">
-        <div className="max-w-2xl">
-          <h1 className="text-4xl font-bold mb-4">Welcome to Our Store</h1>
-          <p className="text-xl mb-6">
-            Discover amazing products at incredible prices. Shop now and enjoy
-            fast shipping!
-          </p>
-          <Link
-            href="/products"
-            className="bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-          >
-            Shop Now
-          </Link>
-        </div>
-      </div>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 space-y-12 sm:space-y-14">
+      {/* 1. Category mosaic */}
+      <section aria-labelledby="home-categories-heading">
+        <h1 id="home-categories-heading" className="sr-only">
+          Shop by category
+        </h1>
 
-      {/* Featured Products Section */}
-      <section className="mb-12">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">
-            Featured Products
-          </h2>
-          <Link href="/products" className="text-blue-600 hover:underline">
-            View All →
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-10">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        {loadingMosaic ? (
+          <CategoryMosaicSkeleton />
+        ) : mosaicError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bad/25 bg-bad-soft p-5 text-sm text-bad">
+            <p>{mosaicError}</p>
+            <Button type="button" variant="secondary" size="sm" onClick={loadMosaic}>
+              Retry
+            </Button>
           </div>
-        ) : error ? (
-          <div className="text-center py-10 text-red-500">{error}</div>
+        ) : mosaicItems.length === 0 ? (
+          <EmptyState
+            title="No categories yet"
+            description="Browse the full catalog to see available items."
+            action={
+              <LinkButton href="/products" variant="secondary">
+                Browse products
+              </LinkButton>
+            }
+          />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredProducts.map((product) => (
+          <CategoryMosaic items={mosaicItems} />
+        )}
+      </section>
+
+      {/* 2. Top rated row (4 ProductCards) */}
+      <section aria-labelledby="top-rated-heading" className="space-y-5">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="top-rated-heading"
+            className="font-display text-2xl font-bold tracking-[-0.02em] text-ink"
+          >
+            Top rated
+          </h2>
+          <Link
+            href="/products?sortBy=ratingAvg&order=desc"
+            className="inline-flex min-h-[40px] items-center text-sm font-medium text-cobalt hover:underline rounded-sm"
+          >
+            View all
+          </Link>
+        </div>
+
+        {loadingTopRated ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
+          </div>
+        ) : topRatedError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bad/25 bg-bad-soft p-5 text-sm text-bad">
+            <p>{topRatedError}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={loadTopRated}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : topRatedProducts.length === 0 ? (
+          <EmptyState
+            title="No rated products yet"
+            description="Browse the catalog to explore current items."
+            action={
+              <LinkButton href="/products" variant="secondary">
+                Browse products
+              </LinkButton>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {topRatedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
       </section>
 
-      {/* New Arrivals Section */}
-      <section className="mb-12">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">New Arrivals</h2>
-          <Link href="/products" className="text-blue-600 hover:underline">
-            View All →
+      {/* 3. New arrivals grid (8 ProductCards) */}
+      <section aria-labelledby="new-arrivals-heading" className="space-y-5">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="new-arrivals-heading"
+            className="font-display text-2xl font-bold tracking-[-0.02em] text-ink"
+          >
+            New arrivals
+          </h2>
+          <Link
+            href="/products?sortBy=createdAt&order=desc"
+            className="inline-flex min-h-[40px] items-center text-sm font-medium text-cobalt hover:underline rounded-sm"
+          >
+            View all
           </Link>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-10">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        {loadingNewArrivals ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
           </div>
-        ) : error ? (
-          <div className="text-center py-10 text-red-500">{error}</div>
+        ) : newArrivalsError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bad/25 bg-bad-soft p-5 text-sm text-bad">
+            <p>{newArrivalsError}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={loadNewArrivals}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : newArrivals.length === 0 ? (
+          <EmptyState
+            title="No new arrivals yet"
+            description="Check back soon for new items in the catalog."
+            action={
+              <LinkButton href="/products" variant="secondary">
+                Browse products
+              </LinkButton>
+            }
+          />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {newArrivals.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -113,67 +349,19 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Categories Section */}
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">
-          Shop by Category
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {["Electronics", "Clothing", "Home & Kitchen", "Books"].map(
-            (category) => (
-              <Link
-                key={category}
-                href={`/products?category=${category}`}
-                className="bg-gray-100 hover:bg-gray-200 p-6 rounded-lg text-center transition-colors"
-              >
-                <span className="text-lg font-medium text-gray-700">
-                  {category}
-                </span>
-              </Link>
-            )
-          )}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function ProductCard({ product }: { product: Product }) {
-  return (
-    <Link href={`/products/${product.id}`}>
-      <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-        <div className="h-48 overflow-hidden bg-gray-100">
-          {product.imageUrl ? (
-            <Image
-              src={product.imageUrl}
-              alt={product.name}
-              width={100}
-              height={100}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-200">
-              <span className="text-gray-400">No image</span>
-            </div>
-          )}
-        </div>
-        <div className="p-4">
-          <h3 className="font-semibold text-lg mb-1 truncate text-gray-800">
-            {product.name}
-          </h3>
-          <p className="text-gray-500 text-sm mb-2 truncate">
-            {product.category}
-          </p>
-          <div className="flex justify-between items-center">
-            <span className="font-bold text-lg text-gray-900">
-              ${product.price.toFixed(2)}
-            </span>
-            <span className="text-sm text-gray-500">
-              {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
-            </span>
-          </div>
-        </div>
+      {/* 4. Slim factual trust row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm text-ink-soft">
+        <span className="inline-flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-ok" aria-hidden="true" />
+          <span>Secure PayPal checkout</span>
+        </span>
+        <Link
+          href="/products"
+          className="font-medium text-ink hover:text-cobalt motion-safe:transition-colors"
+        >
+          Browse all products
+        </Link>
       </div>
-    </Link>
+    </div>
   );
 }

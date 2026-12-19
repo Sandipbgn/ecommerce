@@ -1,170 +1,269 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
-import { paymentService } from "@/services/paymentService";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import Link from "next/link";
-import { FaCheckCircle } from "react-icons/fa";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { notifyCartUpdated } from "@/components/cart/cartEvents";
+import { StatusBadge } from "@/components/ui/Badge";
+import Button, { LinkButton } from "@/components/ui/Button";
+import PageHeader from "@/components/ui/PageHeader";
+import Skeleton from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
+import { getErrorMessage } from "@/lib/api-error";
+import { formatPrice } from "@/lib/money";
+import { orderService } from "@/services/order.service";
+import { paymentService } from "@/services/payment.service";
+import { Payment } from "@/types/payment";
 
-interface Payment {
-  id: string;
-  amount: number;
-  status: string;
-  transactionId: string;
-}
-
-interface Order {
-  id: string;
-  status: string;
-  totalPrice: number;
-}
-
-// Wrapper component that uses searchParams
-function PaymentSuccessContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { user, loading: authLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
-
-  // Get transaction ID from URL query params
-  const token = searchParams.get("token");
-
-  const verifyAndCapturePayment = useCallback(async () => {
-    if (!token) return;
-
-    try {
-      setLoading(true);
-      // Capture payment
-      const captureResponse = await paymentService.capturePayment(token);
-
-      setPayment(captureResponse.data);
-      setOrder(captureResponse.data.order);
-
-      toast.success("Payment successful!");
-    } catch (err) {
-      console.error("Payment verification error:", err);
-      toast.error("Failed to verify payment. Please contact support.");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      toast.error("Please log in to view payment details");
-      router.push("/login");
-      return;
-    }
-
-    if (user && token) {
-      verifyAndCapturePayment();
-    } else if (user && !token) {
-      toast.error("Invalid payment information");
-      router.push("/orders");
-    }
-  }, [user, authLoading, token, router, verifyAndCapturePayment]);
-
-  if (authLoading || loading) {
-    return (
-      <div className="container mx-auto p-4 flex justify-center py-10">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  if (!payment || !order) {
-    return (
-      <div className="container mx-auto p-4">
-        <div className="bg-red-50 text-red-700 p-4 rounded-lg">
-          <h2 className="text-lg font-semibold mb-2">Payment Error</h2>
-          <p>
-            We could not verify your payment. Please contact customer support.
-          </p>
-          <Link
-            href="/orders"
-            className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-          >
-            View Your Orders
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
+function PaymentSuccessSkeleton() {
   return (
-    <div className="container mx-auto p-4">
-      <div className="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-sm">
-        <div className="text-center mb-6">
-          <FaCheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-heading">
-            Payment Successful!
-          </h1>
-          <p className="text-body mt-2">
-            Your order has been confirmed and will be shipped soon.
-          </p>
+    <div
+      className="mx-auto max-w-2xl px-4 py-8 sm:px-6"
+      aria-busy="true"
+      aria-label="Confirming payment"
+    >
+      <div className="rounded-2xl border border-line bg-tile p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col items-center space-y-3">
+          <Skeleton className="h-12 w-12" rounded="2xl" />
+          <Skeleton className="h-7 w-48" rounded="lg" />
+          <Skeleton className="h-4 w-64" rounded="md" />
         </div>
-
-        <div className="border-t border-b py-4 my-4">
-          <div className="flex justify-between mb-2">
-            <span className="text-muted">Order ID:</span>
-            <span className="text-body font-mono">{order.id}</span>
-          </div>
-          <div className="flex justify-between mb-2">
-            <span className="text-muted">Payment ID:</span>
-            <span className="text-body font-mono">{payment.id}</span>
-          </div>
-          <div className="flex justify-between mb-2">
-            <span className="text-muted">Transaction ID:</span>
-            <span className="text-body font-mono">{payment.transactionId}</span>
-          </div>
-          <div className="flex justify-between mb-2">
-            <span className="text-muted">Amount Paid:</span>
-            <span className="text-body font-semibold">
-              ${payment.amount?.toFixed(2) || "0.00"}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted">Status:</span>
-            <span className="text-green-600 font-semibold">
-              {payment.status === "completed" ? "Completed" : "Processing"}
-            </span>
-          </div>
+        <div className="space-y-3 rounded-xl border border-line bg-paper p-4">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div key={idx} className="flex justify-between">
+              <Skeleton className="h-4 w-24" rounded="md" />
+              <Skeleton className="h-4 w-32" rounded="md" />
+            </div>
+          ))}
         </div>
-
-        <div className="flex flex-col sm:flex-row justify-center gap-4 mt-6">
-          <Link
-            href="/orders"
-            className="bg-blue-600 text-white px-6 py-2 rounded text-center hover:bg-blue-700"
-          >
-            View Your Orders
-          </Link>
-          <Link
-            href="/"
-            className="border border-blue-600 text-blue-600 px-6 py-2 rounded text-center hover:bg-blue-50"
-          >
-            Continue Shopping
-          </Link>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Skeleton className="h-10 flex-1" rounded="xl" />
+          <Skeleton className="h-10 flex-1" rounded="xl" />
         </div>
       </div>
     </div>
   );
 }
 
-// Main component with Suspense boundary
+function PaymentSuccessContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user } = useAuth();
+
+  const token = searchParams.get("token");
+  const orderIdParam = searchParams.get("orderId");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [orderNumber, setOrderNumber] = useState<number | null>(null);
+
+  const verifyAndCapturePayment = useCallback(async () => {
+    if (!orderIdParam && !token) return;
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      let finalPayment: Payment;
+      if (orderIdParam) {
+        finalPayment = await paymentService.capturePayment(orderIdParam);
+      } else {
+        const statusPayment = await paymentService.getPaymentStatus(token!);
+        if (statusPayment.status === "completed") {
+          finalPayment = statusPayment;
+        } else if (statusPayment.status === "failed") {
+          throw new Error("Payment failed or was declined.");
+        } else {
+          finalPayment = await paymentService.capturePayment(
+            statusPayment.orderId
+          );
+        }
+      }
+
+      setPayment(finalPayment);
+
+      if (finalPayment.order?.orderNumber) {
+        setOrderNumber(finalPayment.order.orderNumber);
+      } else {
+        try {
+          const order = await orderService.getOrderById(finalPayment.orderId);
+          setOrderNumber(order.orderNumber);
+        } catch {
+          // Order summary fallback is optional when payment succeeded
+        }
+      }
+
+      notifyCartUpdated();
+      toast.success("Payment confirmed");
+    } catch (err) {
+      const message = getErrorMessage(
+        err,
+        "Could not verify payment. Check your orders page or try again."
+      );
+      setError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [orderIdParam, token]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!orderIdParam && !token) {
+      toast.error("Invalid payment reference");
+      router.push("/orders");
+      return;
+    }
+    verifyAndCapturePayment();
+  }, [user, orderIdParam, token, router, verifyAndCapturePayment]);
+
+  if (loading) {
+    return <PaymentSuccessSkeleton />;
+  }
+
+  if (error || !payment) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <PageHeader
+          breadcrumbs={[
+            { label: "Home", href: "/" },
+            { label: "Orders", href: "/orders" },
+            { label: "Payment status" },
+          ]}
+          title="Payment verification"
+        />
+        <div className="rounded-2xl border border-line bg-tile p-6">
+          <div className="flex items-start gap-3 rounded-xl border border-bad/20 bg-bad-soft px-4 py-3 text-sm text-bad">
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-semibold">Could not verify payment</p>
+              <p className="mt-1">
+                {error ||
+                  "Check your orders list to confirm whether payment completed."}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={verifyAndCapturePayment}
+            >
+              Try again
+            </Button>
+            <LinkButton href="/orders" variant="secondary">
+              View orders
+            </LinkButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const referenceId =
+    payment.captureId || payment.paypalOrderId || payment.transactionId;
+  const displayOrderNumber = orderNumber ?? payment.order?.orderNumber;
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+      <div className="rounded-2xl border border-line bg-tile p-6 sm:p-8">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-ok-soft text-ok">
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+            Payment confirmed
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            Your order is confirmed and is now being prepared.
+          </p>
+        </div>
+
+        <dl className="mt-6 divide-y divide-line rounded-xl border border-line bg-paper px-4 text-sm">
+          {displayOrderNumber && (
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="text-ink-soft">Order number</dt>
+              <dd className="font-semibold tabular-nums text-ink">
+                #{displayOrderNumber}
+              </dd>
+            </div>
+          )}
+
+          <div className="flex items-start justify-between gap-4 py-3">
+            <dt className="shrink-0 text-ink-soft">Order ID</dt>
+            <dd className="break-all text-right font-mono text-xs text-ink-soft">
+              {payment.orderId}
+            </dd>
+          </div>
+
+          <div className="flex items-start justify-between gap-4 py-3">
+            <dt className="shrink-0 text-ink-soft">Payment ID</dt>
+            <dd className="break-all text-right font-mono text-xs text-ink-soft">
+              {payment.id}
+            </dd>
+          </div>
+
+          {referenceId && (
+            <div className="flex items-start justify-between gap-4 py-3">
+              <dt className="shrink-0 text-ink-soft">Transaction ID</dt>
+              <dd className="break-all text-right font-mono text-xs text-ink-soft">
+                {referenceId}
+              </dd>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-4 py-3">
+            <dt className="text-ink-soft">Amount paid</dt>
+            <dd className="font-semibold tabular-nums text-ink">
+              {formatPrice(payment.amount)}
+            </dd>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 py-3">
+            <dt className="text-ink-soft">Status</dt>
+            <dd>
+              <StatusBadge status={payment.status} />
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <LinkButton
+            href={`/orders/${payment.orderId}`}
+            variant="primary"
+            className="flex-1"
+          >
+            View order details
+          </LinkButton>
+          <LinkButton
+            href="/orders"
+            variant="secondary"
+            className="flex-1"
+          >
+            View orders
+          </LinkButton>
+          <LinkButton href="/" variant="ghost" className="flex-1">
+            Continue shopping
+          </LinkButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PaymentSuccessPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="container mx-auto p-4 flex justify-center py-10">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-        </div>
-      }
-    >
-      <PaymentSuccessContent />
-    </Suspense>
+    <ProtectedRoute>
+      <Suspense fallback={<PaymentSuccessSkeleton />}>
+        <PaymentSuccessContent />
+      </Suspense>
+    </ProtectedRoute>
   );
 }
