@@ -1,6 +1,6 @@
 # E-Commerce Platform
 
-Full-stack e-commerce application with customer storefront, account management, PayPal checkout/webhooks, and admin operations. Built with **Node.js 20 / Express 5 / TypeScript / Prisma / PostgreSQL** on the backend and **Next.js 15 / React 19 / Tailwind CSS 4** on the frontend.
+Full-stack e-commerce application with customer storefront, account management, PayPal checkout/webhooks, and admin operations. Built with **Node.js 24 / Express 5 / TypeScript / Prisma / PostgreSQL** on the backend and **Next.js 15 / React 19 / Tailwind CSS 4** on the frontend.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system modules, order transitions, stock rules, and auth flow.
 
@@ -27,6 +27,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system modules, order trans
    - Health Check: `http://localhost:3030/health`
 
 ### Option 2: Local Development (with Compose Postgres)
+
+Requires Docker and Node.js 24 (the version used by the Docker images and CI). Node 20 is not supported by the backend's `vitest` and `helmet` versions.
 
 1. Start only PostgreSQL (creates both `ecommerce` and `ecommerce_test` databases on first init via `docker/initdb/01-test-db.sql`, exposed on `localhost:${POSTGRES_PORT:-54321}`):
 
@@ -59,13 +61,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system modules, order trans
 
 ## Seeded Accounts
 
-Running `npm run seed` (or `RUN_SEED=true` in Compose) creates the following accounts:
+The seed creates 9 accounts, all with password `password123`. The main ones:
 
 | Email | Password | Role |
 | --- | --- | --- |
 | `admin@example.com` | `password123` | `admin` |
 | `john@example.com` | `password123` | `user` |
 | `jane@example.com` | `password123` | `user` |
+
+> **Warning:** `npm run seed` and `RUN_SEED=true` delete all existing data before seeding. Compose's default (`RUN_SEED=auto`) only seeds an empty database.
 
 ---
 
@@ -87,6 +91,10 @@ Running `npm run seed` (or `RUN_SEED=true` in Compose) creates the following acc
 | `PAYPAL_WEBHOOK_ID` | Yes | — | PayPal webhook ID for signature verification |
 | `PENDING_ORDER_TTL_MINUTES` | No | `1440` | Age after which pending orders are auto-cancelled |
 | `LOG_LEVEL` | No | `info` | Pino log level (`info`, `debug`, `silent`, etc.) |
+| `AUTH_RATE_LIMIT_MAX` | No | `10` | Failed login/register requests allowed per IP per 15 minutes |
+| `PUBLIC_API_URL` | No | `http://localhost:3030` | Base URL for product image links written by the seed |
+
+For PayPal, create a Sandbox REST app at <https://developer.paypal.com> and register `<public backend URL>/api/webhooks/paypal` as its webhook URL. Without real keys everything works except paying and refunding.
 
 ### Frontend (`frontend/.env.local.example`)
 
@@ -96,10 +104,13 @@ Running `npm run seed` (or `RUN_SEED=true` in Compose) creates the following acc
 
 ### Docker Compose & Test Overrides
 
+Compose also accepts the backend and frontend variables above (except `AUTH_RATE_LIMIT_MAX`, which it does not pass through); see [.env.example](.env.example) for the full list. `NEXT_PUBLIC_API_URL` is baked in at build time, so rebuild after changing it.
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `POSTGRES_PORT` | `54321` | Host port mapped to Postgres container port `5432` |
 | `FRONTEND_PORT` | `3000` | Host port mapped to Frontend container port `3000` |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `postgres` / `postgres` / `ecommerce` | Database credentials and name |
 | `RUN_SEED` | `auto` | `auto` seeds only an empty database, `true` wipes and re-seeds on every start, `false` never seeds |
 | `TEST_DATABASE_URL` | `postgresql://postgres:postgres@localhost:54321/ecommerce_test?schema=public` | Isolated test database URL (DB name must start with `ecommerce_test`) |
 
@@ -141,6 +152,8 @@ cd backend && npm run typecheck && npm test && npm run build
 # Frontend gate
 cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
+
+GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`).
 
 ---
 
